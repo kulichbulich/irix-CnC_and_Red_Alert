@@ -39,6 +39,7 @@
 #include <gbuffer.h>
 #include <string.h>
 #include <buffer.h>
+#include "hal/endian.h"
 
 
 #ifndef PCX_H
@@ -51,22 +52,25 @@ typedef	struct {
 						  char	blue ;
 					} RGB ;
 
+/*
+**	The header as it is in the file: the numbers are little-endian.
+*/
 typedef	struct	{
 						  char      id ;
 						  char	   version ;
 						  char	   encoding ;
 						  char	   pixelsize ;
-						  short 	   x ;
-						  short		y ;
-						  short     width ;
-						  short		height ;
-						  short 	   xres ;
-						  short		yres ;
+						  le_int16   x ;
+						  le_int16	y ;
+						  le_int16   width ;
+						  le_int16	height ;
+						  le_int16   xres ;
+						  le_int16	yres ;
 						  RGB       ega_palette [ 16 ] ;
 						  char	   nothing ;
 						  char      color_planes ;
-						  short 		byte_per_line ;
-						  short 	 	palette_type ;
+						  le_int16	byte_per_line ;
+						  le_int16 	palette_type ;
 						  char	   filler [ 58 ] ;
 						} PCX_HEADER ;
 

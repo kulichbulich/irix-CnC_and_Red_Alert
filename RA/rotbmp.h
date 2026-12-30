@@ -18,8 +18,8 @@
 
 // list of 256 sines
 
-#define MAKE_PTR(vp,x,y) (char *) (vp->Get_Offset() + ((y) * (vp->Get_Width() + vp->Get_XAdd())) + (x))
-#define MAKE_PTR2(vp,x,y) (char *) (vp->Get_Offset() + (((y)<<1) * (vp->Get_Width() + vp->Get_XAdd())) + ((x)<<1))
+#define MAKE_PTR(vp,x,y) (char *) (vp->Get_Pixels() + ((y) * (vp->Get_Width() + vp->Get_XAdd())) + (x))
+#define MAKE_PTR2(vp,x,y) (char *) (vp->Get_Pixels() + (((y)<<1) * (vp->Get_Width() + vp->Get_XAdd())) + ((x)<<1))
 
 #ifndef WIN32
 class BitmapClass

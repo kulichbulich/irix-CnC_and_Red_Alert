@@ -2895,7 +2895,8 @@ static void Create_Units(bool official)
 //	int deficiency = (Session.Players.Count() + Session.Options.AIPlayers) - num_waypts;
 	if (deficiency > 0) {
 		for (int index = 0; index < deficiency; index++) {
-			CELL trycell = XY_Cell(Map.MapCellX + Random_Pick(0, Map.MapCellWidth-1), Map.MapCellY + Random_Pick(0, Map.MapCellHeight-1));
+			int ycell = Map.MapCellY + Random_Pick(0, Map.MapCellHeight-1);	// first, whatever order the compiler picks for arguments
+			CELL trycell = XY_Cell(Map.MapCellX + Random_Pick(0, Map.MapCellWidth-1), ycell);
 
 			trycell = Map.Nearby_Location(trycell, SPEED_TRACK);
 			waypts[num_waypts] = trycell;

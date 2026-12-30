@@ -345,7 +345,7 @@ bool TEventClass::operator () (TDEventClass & td, TEventType event, HousesType h
 			**	Ensure that there are no fake structures left.
 			*/
 			case TEVENT_FAKES_DESTROYED:
-				if (hptr->BScan & (STRUCTF_FAKECONST|STRUCTF_FAKEWEAP)) return(false);
+				if (hptr->Get_Quantity(STRUCT_FAKECONST) > 0 || hptr->Get_Quantity(STRUCT_FAKEWEAP) > 0) return(false);
 				break;
 
 			/*
@@ -359,7 +359,12 @@ bool TEventClass::operator () (TDEventClass & td, TEventType event, HousesType h
 			**	Verify that the structure has been built.
 			*/
 			case TEVENT_BUILDING_EXISTS:
-				if ((hptr->ActiveBScan & (1 << Data.Structure)) == 0) return(false);
+				if ((unsigned)Data.Structure < 32) {
+					if ((hptr->ActiveBScan & STRUCT_BIT(Data.Structure)) == 0) return(false);
+				} else {
+					// these types have no scan bit
+					if (hptr->Get_Quantity(Data.Structure) == 0) return(false);
+				}
 //				if (hptr->Get_Quantity(Data.Structure) == 0) return(false);
 				break;
 

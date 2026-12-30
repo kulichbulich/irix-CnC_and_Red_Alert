@@ -38,6 +38,7 @@
 #define IFF_H
 
 #include "gbuffer.h"
+#include "hal/endian.h"
 #include "memflag.h" // this is needed for random other files to compile
 
 typedef enum {
@@ -70,8 +71,8 @@ typedef enum {
 typedef struct {
 	char	Method;		// Compression method (CompressionType).
 	char	pad;			// Reserved pad byte (always 0).
-	uint32_t Size;			// Size of the uncompressed data.
-	short	Skip;			// Number of bytes to skip before data.
+	le_uint32 Size;			// Size of the uncompressed data.
+	le_int16	Skip;			// Number of bytes to skip before data.
 } CompHeaderType;
 #pragma pack(pop)
 

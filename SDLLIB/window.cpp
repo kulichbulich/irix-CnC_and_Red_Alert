@@ -1,21 +1,17 @@
 #include <stdio.h>
+#include <string.h>
 
-#include <SDL.h>
+#include "hal/input.h"
+#include "hal/time.h"
+#include "hal/video.h"
 
 #include "ww_win.h"
-#include "net_select.h"
+#include "netpoll.h"
 #include "gbuffer.h"
-
-#ifdef __EMSCRIPTEN__
-#include <emscripten/emscripten.h>
-#endif
 
 unsigned int WinX;
 unsigned int WinY;
 unsigned int Window;
-
-SDL_Renderer *SDLRenderer;
-Uint32 ForceRenderEventID;
 
 int Change_Window(int windnum)
 {
@@ -23,51 +19,62 @@ int Change_Window(int windnum)
     return 0;
 }
 
-void SDL_Create_Main_Window(const char *title, int width, int height)
+static int WindowScale = 1;
+
+bool Set_Window_Scale(const char *text)
 {
-    SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO);
+    static const char *const scales[] = {"1", "2", "4", "8", "16"};
 
-    MainWindow = SDL_CreateWindow(title, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, width, height, SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI);
-
-    ForceRenderEventID = SDL_RegisterEvents(1);
-
-    SDLRenderer = SDL_CreateRenderer((SDL_Window *)MainWindow, -1, SDL_RENDERER_PRESENTVSYNC);
-
-    SDL_RenderSetLogicalSize(SDLRenderer, width, height);
-    SDL_RenderSetIntegerScale(SDLRenderer, SDL_TRUE);
-
-    // sometimes the window won't be created until it has content
-    // so we get stuck waiting for focus, which it'll never get because it doesn't exist
-    SDL_RenderClear(SDLRenderer);
-    SDL_RenderPresent(SDLRenderer);
-}
-
-void SDL_Event_Loop()
-{
-#ifdef __EMSCRIPTEN__
-    // sometimes we loop waiting for input
-    // which isn't going to happen if the browser never gets control
-    emscripten_sleep(0);
-#endif
-
-    // this is replacing WSAAsyncSelect, which would send through the windows event loop
-    Socket_Select();
-
-    SDL_Event event;
-	while(SDL_PollEvent(&event))
+    for(int i = 0; i < 5; i++)
     {
-        if(event.type == ForceRenderEventID)
+        if(strcmp(text, scales[i]) == 0)
         {
-            Video_End_Frame();
-            continue;
+            WindowScale = 1 << i;
+            return true;
         }
-		SDL_Event_Handler(&event);
-	}
+    }
+    return false;
 }
 
-void SDL_Send_Quit()
+bool Open_Main_Window(const char *title, int width, int height)
 {
-    SDL_Event quit_event;
-    quit_event.type = SDL_QUIT;
-    SDL_PushEvent(&quit_event);
+    if(!hal_video_open(title, width, height, WindowScale))
+    {
+        fprintf(stderr, "Cannot open the window: %s\n", hal_last_error());
+        return false;
+    }
+
+    // the games only test it
+    static int window;
+    MainWindow = &window;
+    return true;
+}
+
+void Event_Loop()
+{
+    // this is replacing WSAAsyncSelect, which would send through the windows event loop
+    Network_Poll();
+
+    HalEvent event;
+    while(hal_poll_event(&event))
+        App_Event_Handler(event);
+
+    // something was drawn and nobody called Video_End_Frame
+    if(WindowBuffer)
+        WindowBuffer->Present_If_Late();
+}
+
+void Video_End_Frame()
+{
+    // Many loops do nothing but call this until some time has passed. Don't use
+    // the whole CPU for that.
+    if(!WindowBuffer || !WindowBuffer->Present())
+        hal_sleep_ms(1);
+
+    Event_Loop();
+}
+
+void Send_Quit()
+{
+    hal_post_quit();
 }

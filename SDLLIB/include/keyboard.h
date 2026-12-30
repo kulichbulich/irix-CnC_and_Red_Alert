@@ -37,7 +37,7 @@
  
 #include "wwstd.h"
 
-union SDL_Event;
+struct HalEvent;
 
 typedef enum {
 	WWKEY_SHIFT_BIT	= 0x100,
@@ -63,8 +63,8 @@ class WWKeyboardClass
 		bool 	Check(void);															// checks keybuff for meta key
 		int 	Get(void);																// gets a meta key from the keybuffer
 		bool 	Put(int key);															// dumps a key into the keybuffer
-		bool	Put_Key_Message(unsigned vk_key, bool release = false);					// handles keyboard related message
-																						//   and mouse clicks and dbl clicks
+		bool	Put_Key_Message(unsigned vk_key, bool release = false, unsigned modifiers = 0);	// adds the modifier bits and
+																						//   dumps the key into the keybuffer
 		int 	To_ASCII(int num);													// converts keynum to ascii value
 		void 	Clear(void);															// clears all keys from keybuffer
 		int 	Down(int key);															// tests to see if a key is down
@@ -79,7 +79,7 @@ class WWKeyboardClass
 		/*===================================================================*/
 		bool Is_Mouse_Key(int key);
 
-		bool Event_Handler(SDL_Event *event);
+		bool Event_Handler(const HalEvent &event);
 
 		/*===================================================================*/
 		/* Define the public access variables which are used with the			*/
@@ -93,6 +93,7 @@ class WWKeyboardClass
 		/* Define the private access functions which are used by keyboard		*/
 		/*===================================================================*/
 		int  Buff_Get(void);
+		int  Room(void) const;
 
 
 		/*===================================================================*/
@@ -102,7 +103,15 @@ class WWKeyboardClass
 		unsigned short Buffer[256];		// buffer which holds actual keypresses
 		long				Head;					// the head position in keyboard buffer
 		long				Tail;					// the tail position in keyboard buffer
+		char				Characters[0x800];	// last character typed with a key and its modifier bits
 };
+
+/*
+** The key codes are those of the HAL, settings files contain the virtual key codes of Windows.
+** Modifier bits are kept; a key that does not exist on the other side becomes 0.
+*/
+int Key_To_Windows(int key);
+int Key_From_Windows(int code);
 
 #ifdef TD
 extern WWKeyboardClass *_Kbd;
@@ -117,7 +126,7 @@ inline int KN_To_KA(int key) {return _Kbd->To_ASCII(key);}
 inline int KN_To_VK(int key) {return key;}
 #endif
 
-// these are (mostly) SDL_SCANCODE_x values
+// these are (mostly) USB HID usage numbers, like the key codes of the HAL
 #define	VK_NONE				  	0
 #define	VK_LBUTTON          	1
 #define	VK_RBUTTON          	2

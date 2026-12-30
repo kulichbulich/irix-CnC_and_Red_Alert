@@ -26,6 +26,7 @@
 #include	"listnode.h"
 #include	"pk.h"
 #include "buff.h"
+#include "hal/endian.h"
 
 template<class T>
 class MixFileClass : public Node<MixFileClass<T> >

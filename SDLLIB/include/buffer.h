@@ -57,7 +57,7 @@ class BufferClass {
 		BufferClass(void *ptr, long size);
 		BufferClass(long size);
 		BufferClass();
-		~BufferClass();
+		virtual ~BufferClass();
 		/*===================================================================*/
 		/* Define functions which work with the buffer class.						*/
 		/*===================================================================*/
@@ -68,7 +68,8 @@ class BufferClass {
 		/*===================================================================*/
 		/* define functions to get at the protected data members					*/
 		/*===================================================================*/
-		void	*Get_Buffer(void);
+		// Virtual, as a GraphicBufferClass has to know who may write to it.
+		virtual void	*Get_Buffer(void);
 		long	Get_Size(void);
 
 	private:

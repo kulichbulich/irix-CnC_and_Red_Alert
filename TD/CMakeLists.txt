@@ -95,6 +95,7 @@ add_executable(tdsdl WIN32
 	msgbox.cpp
 	msglist.cpp
 	netdlg.cpp
+	netwire.cpp
 	nullconn.cpp
 	nulldlg.cpp
 	nullmgr.cpp
@@ -124,7 +125,6 @@ add_executable(tdsdl WIN32
 	tab.cpp
 	tarcom.cpp
 	target.cpp
-	tcpip.cpp
 	tdata.cpp
 	team.cpp
 	teamtype.cpp
@@ -164,7 +164,7 @@ add_executable(tdsdl WIN32
     ipxstub.cpp
     nondosstub.cpp
     palette.cpp
-    sdlstub.cpp
+    appstub.cpp
     support.cpp
 )
 
@@ -174,7 +174,6 @@ if(WIN32)
 		ccdde.cpp
 		cc_icon.rc
 	)
-	target_link_libraries(tdsdl PRIVATE wsock32)
 endif()
 
 target_compile_definitions(tdsdl PRIVATE

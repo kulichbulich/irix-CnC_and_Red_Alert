@@ -40,6 +40,7 @@
 #define LCWPIPE_H
 
 #include	"pipe.h"
+#include	"hal/endian.h"
 
 
 /*
@@ -93,8 +94,8 @@ class LCWPipe : public Pipe
 		**	Each block has a header of this format.
 		*/
 		struct {
-			unsigned short CompCount;		// Size of data block (compressed).
-			unsigned short UncompCount;	// Bytes of uncompressed data it represents.
+			le_uint16 CompCount;		// Size of data block (compressed).
+			le_uint16 UncompCount;	// Bytes of uncompressed data it represents.
 		} BlockHeader;
 
 		LCWPipe(LCWPipe & rvalue);

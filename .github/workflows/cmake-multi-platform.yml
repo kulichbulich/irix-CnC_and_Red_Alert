@@ -69,11 +69,13 @@ jobs:
       with:
         install-linux-dependencies: true
         version: 2-latest
+        version-sdl-mixer: 2-latest
+        version-sdl-net: 2-latest
 
     # workaround setup-sdl failing to download (https://github.com/libsdl-org/setup-sdl/issues/23)
     - name: Install SDL
       if: runner.os == 'Linux'
-      run: sudo apt update && sudo apt install libsdl2-dev
+      run: sudo apt update && sudo apt install libsdl2-dev libsdl2-mixer-dev libsdl2-net-dev
 
     - name: Configure CMake
       # Configure CMake in a 'build' subdirectory. `CMAKE_BUILD_TYPE` is only required if you are using a single-configuration generator such as make.
@@ -94,7 +96,7 @@ jobs:
       working-directory: ${{ steps.strings.outputs.build-output-dir }}
       # Execute tests defined by the CMake configuration. Note that --build-config is needed because the default Windows generator is a multi-config generator (Visual Studio generator).
       # See https://cmake.org/cmake/help/latest/manual/ctest.1.html for more detail
-      run: ctest --build-config ${{ matrix.build_type }}
+      run: ctest --build-config ${{ matrix.build_type }} --output-on-failure
 
     - name: Prepare Artifact
       run: cmake --build ${{ steps.strings.outputs.build-output-dir }} --config ${{ matrix.build_type }} --target install
@@ -104,3 +106,26 @@ jobs:
       with:
         name: ${{ steps.strings.outputs.artifact-name }}
         path: ${{ steps.strings.outputs.build-install-dir }}
+
+  # Without display, sound and SDL; with checks for memory errors
+  headless:
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Configure CMake
+      run: >
+        cmake -B build -DHAL_BACKEND=null -DCMAKE_BUILD_TYPE=Debug
+        -DCMAKE_C_FLAGS="-fsanitize=address" -DCMAKE_CXX_FLAGS="-fsanitize=address"
+
+    - name: Build
+      run: cmake --build build -j4
+
+    - name: Test
+      run: ctest --test-dir build --output-on-failure
+
+    # SDL belongs into hal/sdl2, hal/sdl3 and hal/bench
+    - name: Check includes
+      run: |
+        ! grep -rnE '#include *[<"](SDL|SDL[23](_[a-z]+)?/)' RA TD SDLLIB WINVQ port hal/include hal/common hal/null hal/posix hal/win32

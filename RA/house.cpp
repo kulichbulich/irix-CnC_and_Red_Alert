@@ -841,18 +841,22 @@ bool HouseClass::Can_Build(ObjectTypeClass const * type, HousesType house) const
 
 	/*
 	**	Perform some equivalency fixups for the building existence flags.
+	**
+	**	The flags are 32 bits wide and unsigned here. With a 64-bit "long" and a signed
+	**	"int" the comparison at the end failed for the building with bit 31 (the
+	**	tesla coil), so nothing that needs it could be built.
 	*/
-	long flags = ActiveBScan;
+	uint32_t flags = (uint32_t)ActiveBScan;
 
 	/*
 	**	The computer records prerequisite buildings because it can't relay on the
 	**	sidebar to keep track of this information.
 	*/
 	if (!IsHuman) {
-		flags = OldBScan;
+		flags = (uint32_t)OldBScan;
 	}
 
-	int pre = ((TechnoTypeClass const *)type)->Prerequisite;
+	uint32_t pre = (uint32_t)((TechnoTypeClass const *)type)->Prerequisite;
 
 	/*
 	**	Advanced power also serves as a prerequisite for normal power.
@@ -3222,7 +3226,7 @@ bool HouseClass::Does_Enemy_Building_Exist(StructType btype) const
 {
 	assert(Houses.ID(this) == ID);
 
-	int bflag = 1L << btype;
+	unsigned long bflag = STRUCT_BIT(btype);
 	for (HousesType index = HOUSE_FIRST; index < HOUSE_COUNT; index++) {
 		HouseClass * house = HouseClass::As_Pointer(index);
 
@@ -6428,7 +6432,7 @@ void HouseClass::Tracking_Add(TechnoClass const * techno)
 			CurBuildings++;
 			building = ((BuildingTypeClass const &)techno->Class_Of()).Type;
 			BQuantity[building]++;
-			BScan |= (1L << building);
+			BScan |= STRUCT_BIT(building);
 			if (Session.Type == GAME_INTERNET) {
 				BuildingTotals->Increment_Unit_Total(techno->Class_Of().ID);
 			}
@@ -6760,11 +6764,11 @@ void HouseClass::Recalc_Attributes(void)
 	for (int index = 0; index < Buildings.Count(); index++) {
 		BuildingClass const * building = Buildings.Ptr(index);
 		if (building->Class->Type < 32) {
-			building->House->BScan |= (1L << building->Class->Type);
+			building->House->BScan |= STRUCT_BIT(building->Class->Type);
 			if (building->IsLocked && (Session.Type != GAME_NORMAL || !building->House->IsHuman || building->IsDiscoveredByPlayer)) {
 				if (!building->IsInLimbo) {
-					building->House->ActiveBScan |= (1L << building->Class->Type);
-					building->House->OldBScan |= (1L << building->Class->Type);
+					building->House->ActiveBScan |= STRUCT_BIT(building->Class->Type);
+					building->House->OldBScan |= STRUCT_BIT(building->Class->Type);
 				}
 			}
 		}
@@ -7705,25 +7709,37 @@ CELL HouseClass::Random_Cell_In_Zone(ZoneType zone) const
 		case ZONE_NORTH:
 			maxdist = min(Radius*3, (Coord_Y(Center) - Cell_To_Lepton(Map.MapCellY)) - CELL_LEPTON_H);
 			if (maxdist < 0) break;
-			coord = Coord_Move(Center, (DirType)(Random_Pick(DIR_N, DIR_E)-((DirType)32)), Random_Pick(min(Radius*2, maxdist), min(Radius*3, maxdist)));
+			{
+				int distance = Random_Pick(min(Radius*2, maxdist), min(Radius*3, maxdist));	// first, whatever order the compiler picks for arguments
+				coord = Coord_Move(Center, (DirType)(Random_Pick(DIR_N, DIR_E)-((DirType)32)), distance);
+			}
 			break;
 
 		case ZONE_EAST:
 			maxdist = min(Radius*3, (Cell_To_Lepton(Map.MapCellX + Map.MapCellWidth) - Coord_X(Center)) - CELL_LEPTON_W);
 			if (maxdist < 0) break;
-			coord = Coord_Move(Center, Random_Pick(DIR_NE, DIR_SE), Random_Pick(min(Radius*2, maxdist), min(Radius*3, maxdist)));
+			{
+				int distance = Random_Pick(min(Radius*2, maxdist), min(Radius*3, maxdist));	// first, whatever order the compiler picks for arguments
+				coord = Coord_Move(Center, Random_Pick(DIR_NE, DIR_SE), distance);
+			}
 			break;
 
 		case ZONE_SOUTH:
 			maxdist = min(Radius*3, (Cell_To_Lepton(Map.MapCellY + Map.MapCellHeight) - Coord_Y(Center)) - CELL_LEPTON_H);
 			if (maxdist < 0) break;
-			coord = Coord_Move(Center, Random_Pick(DIR_SE, DIR_SW), Random_Pick(min(Radius*2, maxdist), min(Radius*3, maxdist)));
+			{
+				int distance = Random_Pick(min(Radius*2, maxdist), min(Radius*3, maxdist));	// first, whatever order the compiler picks for arguments
+				coord = Coord_Move(Center, Random_Pick(DIR_SE, DIR_SW), distance);
+			}
 			break;
 
 		case ZONE_WEST:
 			maxdist = min(Radius*3, (Coord_X(Center) - Cell_To_Lepton(Map.MapCellX)) - CELL_LEPTON_W);
 			if (maxdist < 0) break;
-			coord = Coord_Move(Center, Random_Pick(DIR_SW, DIR_NW), Random_Pick(min(Radius*2, maxdist), min(Radius*3, maxdist)));
+			{
+				int distance = Random_Pick(min(Radius*2, maxdist), min(Radius*3, maxdist));	// first, whatever order the compiler picks for arguments
+				coord = Coord_Move(Center, Random_Pick(DIR_SW, DIR_NW), distance);
+			}
 			break;
 	}
 

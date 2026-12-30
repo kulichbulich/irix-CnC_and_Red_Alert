@@ -69,6 +69,7 @@
 #include "function.h"
 #include "ipx95.h"
 #include "tcpip.h"
+#include "hal/endian.h"
 
 /***************************************************************************
  * IPXManagerClass::IPXManagerClass -- class constructor                   *
@@ -986,7 +987,7 @@ int IPXManagerClass::Service(void)
 			*/
 			CurHeaderBuf = (IPXHEADER*)&temp_receive_buffer[0]; 	//NULL;
 			unsigned short *swapptr = (unsigned short*)CurHeaderBuf;
-			*swapptr = ntohs (*swapptr);
+			*swapptr = hal_be16 (*swapptr);
 
 			CurDataBuf = (char*)&temp_receive_buffer[2];
 

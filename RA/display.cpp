@@ -3389,7 +3389,11 @@ void DisplayClass::Mouse_Left_Release(CELL cell, int x, int y, ObjectClass * obj
 		**	Try to place the pending object onto the map.
 		*/
 		if (ProximityCheck) {
-			OutList.Add(EventClass(EventClass::PLACE, PendingObjectPtr->What_Am_I(), cell + ZoneOffset));
+			/*
+			**	The sum is an int. Without the cast the constructor for an object ID is
+			**	used, and the cell is then only found on little-endian machines.
+			*/
+			OutList.Add(EventClass(EventClass::PLACE, PendingObjectPtr->What_Am_I(), (CELL)(cell + ZoneOffset)));
 		} else {
 			Speak(VOX_DEPLOY);
 		}

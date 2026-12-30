@@ -123,20 +123,18 @@ inline long CountDownTimerClass::Reset(bool start)
 {
 	return (TimerClass::Reset(start));
 }
+// Counts ticks of the given frequency since it was created.
 class WinTimerClass {
 
 	public:
 		WinTimerClass ( unsigned freq=60 , bool partial=false );
 		~WinTimerClass();
 
-		void 		Update_Tick_Count ( void );
 		unsigned	Get_System_Tick_Count ( void );
-		unsigned	Get_User_Tick_Count ( void );
 
 	private:
-		unsigned		TimerHandle;	//Handle for windows timer event
-		unsigned		SysTicks;		//Tick count of timer.
-		unsigned		UserTicks;		//Tick count of timer.
+		unsigned		Frequency;
+		uint64_t		StartTime;		// in microseconds
 };
 
 

@@ -90,6 +90,34 @@
 #include	<assert.h>
 #include	<limits.h>
 #include	"mp.h"
+#include	"hal/platform.h"
+
+
+/*
+**	A number is an array of 32 bit digits with the least significant digit
+**	first. Parts of this code work on the 16 bit halves or on the bytes of a
+**	number, which they count from the least significant one. These functions
+**	find such a part on machines of either byte order.
+*/
+static inline unsigned short & Half(digit * number, int index)
+{
+	return(((unsigned short *)number)[index ^ (HAL_BIG_ENDIAN ? 1 : 0)]);
+}
+
+static inline unsigned short Half(const digit * number, int index)
+{
+	return(((const unsigned short *)number)[index ^ (HAL_BIG_ENDIAN ? 1 : 0)]);
+}
+
+static inline unsigned char & Byte(digit * number, int index)
+{
+	return(((unsigned char *)number)[index ^ (HAL_BIG_ENDIAN ? 3 : 0)]);
+}
+
+static inline unsigned char Byte(const digit * number, int index)
+{
+	return(((const unsigned char *)number)[index ^ (HAL_BIG_ENDIAN ? 3 : 0)]);
+}
 
 
 #ifndef __BORLANDC__
@@ -285,9 +313,9 @@ unsigned XMP_Encode(unsigned char * to, unsigned tobytes, digit const * from, in
 		*to++ = filler;
 	}
 
-	const unsigned char * fptr = ((const unsigned char *)from) + min(tobytes, frombytes);
+	int source = (int)min(tobytes, frombytes);
 	for (index = 0; index < (int)min(tobytes, frombytes); index++) {
-		*to++ = *--fptr;
+		*to++ = Byte(from, --source);
 	}
 
 	return(tobytes);
@@ -324,22 +352,22 @@ unsigned XMP_Encode(unsigned char * to, digit const * from, int precision)
 
 	bool is_negative = XMP_Is_Negative(from, precision);
 	unsigned char filler = (unsigned char)(is_negative ? 0xff : 0);
-	unsigned char * number_ptr;
+	int number_index;
 
-	unsigned char * const end = (unsigned char *)from;
-	for (number_ptr = (unsigned char *)end + precision - 1; number_ptr > (unsigned char *)end; number_ptr--) {
-		if (*number_ptr != filler) break;
+	for (number_index = precision - 1; number_index > 0; number_index--) {
+		if (Byte(from, number_index) != filler) break;
 	}
 
 	unsigned index = 0;
-	if (((*number_ptr & 0x80) && !is_negative) || (!(*number_ptr & 0x80) && is_negative)) {
+	unsigned char top = Byte(from, number_index);
+	if (((top & 0x80) && !is_negative) || (!(top & 0x80) && is_negative)) {
 		to[index++] = filler;
 	}
 
-	to[index++] = *number_ptr;
+	to[index++] = top;
 
-	while (number_ptr != end) {
-		to[index++] = *--number_ptr;
+	while (number_index != 0) {
+		to[index++] = Byte(from, --number_index);
 	}
 	return(index);
 }
@@ -377,21 +405,21 @@ void XMP_Signed_Decode(digit * result, const unsigned char * from, int frombytes
 	unsigned char filler = (unsigned char)((*from & 0x80) ? 0xff : 0);
 
 	int fillcount = precision * sizeof(digit) - frombytes;
-	unsigned char * dest = (unsigned char *)&result[precision];
+	int dest = precision * sizeof(digit);
 
 	/*
 	**	Fill in any excess significant bytes.
 	*/
 	int index;
 	for (index = 0; index < fillcount; index++) {
-		*--dest = filler;
+		Byte(result, --dest) = filler;
 	}
 
 	/*
 	**	Move in the remaining bytes.
 	*/
 	for (index = 0; index < frombytes; index++) {
-		*--dest = *from++;
+		Byte(result, --dest) = *from++;
 	}
 }
 
@@ -425,21 +453,21 @@ void XMP_Unsigned_Decode(digit * result, const unsigned char * from, int frombyt
 	assert(precision > 0);
 
 	int fillcount = precision * sizeof(digit) - frombytes;
-	unsigned char * dest = (unsigned char *)&result[precision];
+	int dest = precision * sizeof(digit);
 
 	/*
 	**	Fill in any excess significant bytes.
 	*/
 	int index;
 	for (index = 0; index < fillcount; index++) {
-		*--dest = '\0';
+		Byte(result, --dest) = '\0';
 	}
 
 	/*
 	**	Move in the remaining bytes.
 	*/
 	for (index = 0; index < frombytes; index++) {
-		*--dest = *from++;
+		Byte(result, --dest) = *from++;
 	}
 }
 
@@ -908,12 +936,10 @@ unsigned XMP_Count_Bits(const digit * number, int precision)
  *=============================================================================================*/
 int XMP_Count_Bytes(const digit * number, int precision)
 {
-	unsigned char * ptr = (unsigned char *)number;
 	int count = 0;
 	for (unsigned index = 0; index < precision*sizeof(digit); index++) {
-		if (!*ptr) break;
+		if (!Byte(number, index)) break;
 		count++;
-		ptr++;
 	}
 	return(count);
 }
@@ -1088,16 +1114,10 @@ bool XMP_Add_Int(digit * result, const digit * left_number, digit right_number, 
  *=============================================================================================*/
 bool XMP_Sub(digit * result, const digit * left_number, const digit * right_number, bool borrow, int precision)
 {
-	const unsigned short * left_number_ptr = (const unsigned short *)left_number;
-	const unsigned short * right_number_ptr = (const unsigned short *)right_number;
-	unsigned short * result_ptr = (unsigned short *)result;
-
 	precision *= 2;
-	while (precision--) {
-		digit x = (digit) *left_number_ptr - (digit) *right_number_ptr - (digit) borrow;
-		right_number_ptr++;
-		left_number_ptr++;
-		*result_ptr++ = (unsigned short)x;
+	for (int index = 0; index < precision; index++) {
+		digit x = (digit) Half(left_number, index) - (digit) Half(right_number, index) - (digit) borrow;
+		Half(result, index) = (unsigned short)x;
 		borrow = (((1L << 16) & x) != 0L);
 	}
 	return (borrow);
@@ -1131,14 +1151,10 @@ bool XMP_Sub(digit * result, const digit * left_number, const digit * right_numb
  *=============================================================================================*/
 bool XMP_Sub_Int(digit * result, const digit * left_number, unsigned short right_number, bool borrow, int precision)
 {
-	const unsigned short * left_number_ptr = (const unsigned short *)left_number;
-	unsigned short * result_ptr = (unsigned short *)result;
-
 	precision *= 2;
-	while (precision--) {
-		digit x = (digit) *left_number_ptr - right_number - borrow;
-		left_number_ptr++;
-		*result_ptr++ = (unsigned short)x;
+	for (int index = 0; index < precision; index++) {
+		digit x = (digit) Half(left_number, index) - right_number - borrow;
+		Half(result, index) = (unsigned short)x;
 		borrow = (((1L << 16) & x) != 0L);
 
 		right_number = 0;
@@ -1225,15 +1241,11 @@ int XMP_Unsigned_Mult(digit * prod, const digit * multiplicand, const digit * mu
  *=============================================================================================*/
 int XMP_Unsigned_Mult_Int(digit * prod, const digit * multiplicand, short multiplier, int precision)
 {
-	const unsigned short * m2 = (const unsigned short *)multiplicand;
-	unsigned short * pr = (unsigned short *)prod;
 	unsigned long carry = 0;
 	for (int i = 0; i < precision*2; ++i) {
-		unsigned long p = (((unsigned long)multiplier) * *m2) + carry;;
-		*pr = (unsigned short) p;
+		unsigned long p = (((unsigned long)multiplier) * Half(multiplicand, i)) + carry;;
+		Half(prod, i) = (unsigned short) p;
 		carry = p >> 16;
-		m2++;
-		pr++;
 	}
 
 	/* Add carry to the next higher word of product / dividend */
@@ -1767,18 +1779,38 @@ void XMP_Decode_ASCII(char const * str, digit * mpn, int precision)
  * HISTORY:                                                                                    *
  *   07/02/1996 JLB : Created.                                                                 *
  *=============================================================================================*/
-void XMP_Hybrid_Mul(unsigned short * prod, unsigned short * multiplicand, unsigned short multiplier, int precision)
+static void XMP_Hybrid_Mul(digit * prod, int offset, const digit * multiplicand, unsigned short multiplier, int precision)
 {
+	/*
+	**	The product starts at the 16 bit half "offset" of prod. The precision
+	**	counts halves too.
+	*/
 	unsigned long carry = 0;
 	for (int i = 0; i < precision; ++i) {
-		unsigned long p = (unsigned long)multiplier * *multiplicand++;
-		p += *prod + carry;
-		*prod++ = (unsigned short) p;
+		unsigned long p = (unsigned long)multiplier * Half(multiplicand, i);
+		p += Half(prod, offset + i) + carry;
+		Half(prod, offset + i) = (unsigned short) p;
 		carry = p >> 16;
 	}
 
 	/* Add carry to the next higher word of product / dividend */
-	*prod += (unsigned short) carry;
+	Half(prod, offset + precision) += (unsigned short) carry;
+}
+
+
+/*
+**	Subtracts a number from the halves of another that start at "offset". The
+**	count is in halves. Returns the borrow.
+*/
+static bool Sub_Halves(digit * number, int offset, const digit * right_number, int count)
+{
+	bool borrow = false;
+	for (int index = 0; index < count; index++) {
+		digit x = (digit) Half(number, offset + index) - (digit) Half(right_number, index) - (digit) borrow;
+		Half(number, offset + index) = (unsigned short)x;
+		borrow = (((1L << 16) & x) != 0L);
+	}
+	return (borrow);
 }
 
 
@@ -1811,12 +1843,9 @@ void XMP_Double_Mul(digit * prod, const digit * multiplicand, const digit * mult
 	*/
 	XMP_Init(prod, 0, precision*2);
 
-	const unsigned short * multiplier_ptr = (const unsigned short *) multiplier;
-	unsigned short * product_ptr = (unsigned short *) prod;
-
 	// Multiply multiplicand by each word in multiplier, accumulating prod.
 	for (int i = 0; i < precision*2; ++i) {
-		XMP_Hybrid_Mul(product_ptr++, (unsigned short *)multiplicand, *multiplier_ptr++, precision*2);
+		XMP_Hybrid_Mul(prod, i, multiplicand, Half(multiplier, i), precision*2);
 	}
 }
 
@@ -1889,9 +1918,8 @@ int XMP_Prepare_Modulus(const digit * n_modulus, int precision)
 		XMP_Shift_Right_Bits(_mod_quotient, 1, 2);
 		_modulus_shift--;		/* now  0 <= _modulus_shift <= 16 */
 	}
-	unsigned short * mpm = (unsigned short *) _mod_quotient;
-	_reciprical_low_digit = *mpm++;
-	_reciprical_high_digit = *mpm;
+	_reciprical_low_digit = Half(_mod_quotient, 0);
+	_reciprical_high_digit = Half(_mod_quotient, 1);
 
 	return 0;
 }
@@ -1950,9 +1978,9 @@ int XMP_Mod_Mult(digit * prod, const digit * multiplicand, const digit * multipl
 
 		int nqd = dmi + 1 - _modulus_sub_precision; 	// number of quotient digits remaining to be generated
 
-		/* Set msb, lsb, and normal ptrs of dividend */
-		unsigned short * dmph = ((unsigned short *)_double_staging_number) + dmi + 1;	// points to one higher than precision would indicate
-		unsigned short * dmpl = dmph - _modulus_sub_precision;
+		/* Set msb, lsb, and normal ptrs of dividend (numbers of its 16 bit halves) */
+		int dmph = dmi + 1;	// points to one higher than precision would indicate
+		int dmpl = dmph - _modulus_sub_precision;
 
 		/*
 		** Divide loop.
@@ -1967,17 +1995,16 @@ int XMP_Mod_Mult(digit * prod, const digit * multiplicand, const digit * multipl
 			--dmph;
 			--dmpl;
 
-			unsigned short q = mp_quo_digit(dmph);	// trial quotient digit
+			unsigned short q = mp_quo_digit(_double_staging_number, dmph);	// trial quotient digit
 			if (q > 0) {
-				XMP_Hybrid_Mul(dmpl, (unsigned short *)_scratch_modulus, q, precision*2);
+				XMP_Hybrid_Mul(_double_staging_number, dmpl, _scratch_modulus, q, precision*2);
 
 				/* Perform correction if q too large.
 				**  This rarely occurs.
 				*/
-				if (!(*dmph & SEMI_UPPER_MOST_BIT)) {
-					unsigned short * dmp = dmpl;
-					if (XMP_Sub((digit *)dmp, (digit *)dmp, _scratch_modulus, false, precision)) {
-						(*dmph)--;
+				if (!(Half(_double_staging_number, dmph) & SEMI_UPPER_MOST_BIT)) {
+					if (Sub_Halves(_double_staging_number, dmpl, _scratch_modulus, precision*2)) {
+						Half(_double_staging_number, dmph)--;
 					}
 				}
 			}
@@ -2048,26 +2075,34 @@ void XMP_Mod_Mult_Clear(int precision)
 **      three MULTUNITs at dividend by the upper two MULTUNITs of the
 **      modulus.
 */
-unsigned short mp_quo_digit(unsigned short * dividend)
+unsigned short mp_quo_digit(const digit * number, int index)
 {
 	unsigned long q, q0, q1, q2;
+
+	/*
+	**	The three most significant 16 bit halves of the dividend; index is
+	**	the number of the highest one.
+	*/
+	unsigned short const dividend0 = Half(number, index);
+	unsigned short const dividend1 = Half(number, index - 1);
+	unsigned short const dividend2 = Half(number, index - 2);
 
 	/*
 	* Compute the least significant product group.
 	* The last terms of q1 and q2 perform upward rounding, which is
 	* needed to guarantee that the result not be too small.
 	*/
-	q1 = (dividend[-2] ^ SEMI_MASK) * (unsigned long) _reciprical_high_digit + _reciprical_high_digit;
-	q2 = (dividend[-1] ^ SEMI_MASK) * (unsigned long) _reciprical_low_digit + (1L << 16);
+	q1 = (dividend2 ^ SEMI_MASK) * (unsigned long) _reciprical_high_digit + _reciprical_high_digit;
+	q2 = (dividend1 ^ SEMI_MASK) * (unsigned long) _reciprical_low_digit + (1L << 16);
 	q0 = (q1 >> 1) + (q2 >> 1) + 1;
 
 	/*      Compute the middle significant product group.   */
-	q1 = (dividend[-1] ^ SEMI_MASK) * (unsigned long) _reciprical_high_digit;
-	q2 = (dividend[0] ^ SEMI_MASK) * (unsigned long) _reciprical_low_digit;
+	q1 = (dividend1 ^ SEMI_MASK) * (unsigned long) _reciprical_high_digit;
+	q2 = (dividend0 ^ SEMI_MASK) * (unsigned long) _reciprical_low_digit;
 	q = (q0 >> 16) + (q1 >> 1) + (q2 >> 1) + 1;
 
 	/*      Compute the most significant term and add in the others */
-	q = (q >> (16 - 2)) + (((dividend[0] ^ SEMI_MASK) * (unsigned long) _reciprical_high_digit) << 1);
+	q = (q >> (16 - 2)) + (((dividend0 ^ SEMI_MASK) * (unsigned long) _reciprical_high_digit) << 1);
 	q >>= _modulus_shift;
 
 	/*      Prevent overflow and then wipe out the intermediate results. */
@@ -2407,10 +2442,19 @@ void XMP_Randomize(digit * result, Straw & rng, int total_bits, int precision)
 
 	unsigned nbytes = total_bits/8 + 1;
 
+	/*
+	**	The random bytes fill the number from its least significant byte up, so
+	**	that the same stream of bytes gives the same number on every machine.
+	*/
+	unsigned char bytes[MAX_UNIT_PRECISION * sizeof(digit) + 1];
+	nbytes = min(nbytes, (unsigned)(precision * sizeof(digit)));
 	XMP_Init(result, 0, precision);
-	rng.Get(result, nbytes);
+	rng.Get(bytes, nbytes);
+	for (unsigned index = 0; index < nbytes; index++) {
+		Byte(result, index) = bytes[index];
+	}
 
-	((unsigned char *)result)[nbytes-1] &= (unsigned char)(~((~0) << (total_bits % 8)));
+	Byte(result, nbytes-1) &= (unsigned char)(~((~0) << (total_bits % 8)));
 }
 
 

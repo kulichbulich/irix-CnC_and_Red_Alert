@@ -41,6 +41,7 @@
 
 
 #include	"straw.h"
+#include	"hal/endian.h"
 
 /*
 **	This class handles LZO compression/decompression to the data stream that is drawn through
@@ -93,8 +94,8 @@ class LZOStraw : public Straw
 		**	Each block has a header of this format.
 		*/
 		struct {
-			unsigned short CompCount;		// Size of data block (compressed).
-			unsigned short UncompCount;	// Bytes of uncompressed data it represents.
+			le_uint16 CompCount;		// Size of data block (compressed).
+			le_uint16 UncompCount;	// Bytes of uncompressed data it represents.
 		} BlockHeader;
 
 		LZOStraw(LZOStraw & rvalue);

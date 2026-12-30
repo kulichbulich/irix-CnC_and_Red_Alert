@@ -1314,8 +1314,8 @@ bool BuildingClass::Unlimbo(COORDINATE coord, DirType dir)
 		**	Ensure that the owning house knows about the
 		**	new object.
 		*/
-		House->BScan |= (1L << Class->Type);
-		House->ActiveBScan |= (1L << Class->Type);
+		House->BScan |= STRUCT_BIT(Class->Type);
+		House->ActiveBScan |= STRUCT_BIT(Class->Type);
 
 		/*
 		**	Update the total factory type, assuming this building has a factory.
@@ -1448,13 +1448,24 @@ ResultType BuildingClass::Take_Damage(int & damage, int distance, WarheadType wa
 					*/
 					new SmudgeClass(Random_Pick(SMUDGE_CRATER1, SMUDGE_CRATER6), Cell_Coord(cell));
 					if (Random_Pick(0, 1) == 0) {
-						new AnimClass(ANIM_FIRE_SMALL, Coord_Scatter(Cell_Coord(cell), 0x0080), Random_Pick(0, 7), Random_Pick(1, 3));
+						{
+							int loops = Random_Pick(1, 3);	// first, whatever order the compiler picks for arguments
+							int delay = Random_Pick(0, 7);
+							new AnimClass(ANIM_FIRE_SMALL, Coord_Scatter(Cell_Coord(cell), 0x0080), delay, loops);
+						}
 						if (Random_Pick(0, 1) == 0) {
-							new AnimClass(ANIM_FIRE_MED, Coord_Scatter(Cell_Coord(cell), 0x0040), Random_Pick(0, 7), Random_Pick(1, 3));
+							{
+								int loops = Random_Pick(1, 3);	// first, whatever order the compiler picks for arguments
+								int delay = Random_Pick(0, 7);
+								new AnimClass(ANIM_FIRE_MED, Coord_Scatter(Cell_Coord(cell), 0x0040), delay, loops);
+							}
 						}
 					}
 					//Start_Profiler();
-					new AnimClass(ANIM_FBALL1, Coord_Scatter(Cell_Coord(cell), 0x0040), Random_Pick(0,3));
+					{
+						int delay = Random_Pick(0,3);	// first, whatever order the compiler picks for arguments
+						new AnimClass(ANIM_FBALL1, Coord_Scatter(Cell_Coord(cell), 0x0040), delay);
+					}
 				}
 
 				shakes = Class->Cost_Of() / 400;
@@ -1507,13 +1518,19 @@ ResultType BuildingClass::Take_Damage(int & damage, int distance, WarheadType wa
 							case 2:
 							case 3:
 							case 4:
-								anim = new AnimClass(ANIM_ON_FIRE_SMALL, Coord_Scatter(Cell_Coord(cell), 0x0060), 0, Random_Pick(1, 3));
+								{
+									int loops = Random_Pick(1, 3);	// first, whatever order the compiler picks for arguments
+									anim = new AnimClass(ANIM_ON_FIRE_SMALL, Coord_Scatter(Cell_Coord(cell), 0x0060), 0, loops);
+								}
 								break;
 
 							case 5:
 							case 6:
 							case 7:
-								anim = new AnimClass(ANIM_ON_FIRE_MED, Coord_Scatter(Cell_Coord(cell), 0x0060), 0, Random_Pick(1, 3));
+								{
+									int loops = Random_Pick(1, 3);	// first, whatever order the compiler picks for arguments
+									anim = new AnimClass(ANIM_ON_FIRE_MED, Coord_Scatter(Cell_Coord(cell), 0x0060), 0, loops);
+								}
 								break;
 
 							case 8:
@@ -1529,7 +1546,11 @@ ResultType BuildingClass::Take_Damage(int & damage, int distance, WarheadType wa
 						}
 					} else {
 						if (Random_Pick(0, 1) == 0) {
-							anim = new AnimClass(ANIM_FIRE_SMALL, Coord_Scatter(Cell_Coord(cell), 0x0060), Random_Pick(0, 7), Random_Pick(1, 3));
+							{
+								int loops = Random_Pick(1, 3);	// first, whatever order the compiler picks for arguments
+								int delay = Random_Pick(0, 7);
+								anim = new AnimClass(ANIM_FIRE_SMALL, Coord_Scatter(Cell_Coord(cell), 0x0060), delay, loops);
+							}
 						}
 					}
 
@@ -1860,7 +1881,11 @@ void BuildingClass::Drop_Debris(TARGET source)
 			case 0:
 			case 1:
 			case 2:
-				new AnimClass(ANIM_SMOKE_M, Coord_Scatter(Cell_Coord(newcell), 0x0050, false), Random_Pick(0, 5), Random_Pick(1, 2));
+				{
+					int loops = Random_Pick(1, 2);	// first, whatever order the compiler picks for arguments
+					int delay = Random_Pick(0, 5);
+					new AnimClass(ANIM_SMOKE_M, Coord_Scatter(Cell_Coord(newcell), 0x0050, false), delay, loops);
+				}
 				break;
 
 			default:
@@ -1873,7 +1898,10 @@ void BuildingClass::Drop_Debris(TARGET source)
 		if (Random_Pick(0, 3) == 0) {
 			new SmudgeClass(Random_Pick(SMUDGE_SCORCH1, SMUDGE_SCORCH6), Cell_Coord(newcell));
 		} else {
-			new SmudgeClass(Random_Pick(SMUDGE_CRATER1, SMUDGE_CRATER6), Coord_Scatter(Cell_Coord(newcell), 0x0080, false));
+			{
+				COORDINATE where = Coord_Scatter(Cell_Coord(newcell), 0x0080, false);	// first, whatever order the compiler picks for arguments
+				new SmudgeClass(Random_Pick(SMUDGE_CRATER1, SMUDGE_CRATER6), where);
+			}
 		}
 	}
 }

@@ -4,6 +4,8 @@
 #include <stdint.h>
 #include <stdlib.h>
 
+#include "hal/time.h"
+
 #include "misc.h"
 #include "timer.h"
 #include "ww_win.h"
@@ -12,7 +14,7 @@ SurfaceMonitorClass	AllSurfaces;
 
 extern "C"
 {
-long RandNumb;
+uint32_t RandNumb;
 }
 
 void (*Misc_Focus_Loss_Function)(void);
@@ -27,6 +29,19 @@ bool Set_Video_Mode(void *hwnd, int w, int h, int bits_per_pixel)
 void Wait_Blit(void)
 {
     // nothing to wait for
+}
+
+void Wait_Vert_Blank()
+{
+    // There is no beam position to look at, so take a clock with 60 Hz.
+    // Callers use this to pace fades and animations.
+    auto now = hal_ticks_us();
+    auto target = now + (16667 - now % 16667);
+
+    Video_End_Frame();
+
+    while((now = hal_ticks_us()) < target)
+        hal_sleep_ms(target - now > 1000 ? 1 : 0);
 }
 
 void Delay(int duration)
@@ -59,8 +74,8 @@ void *Build_Fading_Table(void const *palette, void *dest, long int color, long i
     // Record the target gun values.
     auto pal8 = (uint8_t *)palette;
     targetred = pal8[color * 3 + 0];
-    targetgreen = pal8[color * 3 + 0];
-    targetblue = pal8[color * 3 + 0];
+    targetgreen = pal8[color * 3 + 1];
+    targetblue = pal8[color * 3 + 2];
 
     // Main loop
 
@@ -105,7 +120,7 @@ void *Build_Fading_Table(void const *palette, void *dest, long int color, long i
                 compval += diff * diff;
                 diff = palptr[1] - idealgreen;
                 compval += diff * diff;
-                diff = palptr[2] - idealgreen;
+                diff = palptr[2] - idealblue;
                 compval += diff * diff;
 
                 if(compval == 0) // If perfect match found then quit early.
@@ -114,7 +129,7 @@ void *Build_Fading_Table(void const *palette, void *dest, long int color, long i
                     break;
                 }
 
-                if(compval < matchvalue)
+                if(unsigned(compval) <= matchvalue) // the last of equal colors wins
                 {
                     matchcolor = color_index;
                     matchvalue = compval;
@@ -204,28 +219,30 @@ void IRandom_Seed(int seed)
     IRandomEngine.seed(seed);
 }
 
+// RANDOM.ASM: three bytes of the seed form a shift register.
 uint8_t Random()
 {
-    // mmm
-    auto r = (uint8_t *)&RandNumb;
+    uint8_t r0 = RandNumb & 0xFF;
+    uint8_t r1 = (RandNumb >> 8) & 0xFF;
+    uint8_t r2 = (RandNumb >> 16) & 0xFF;
 
-    uint8_t tmp = r[0] >> 1;
-    int c = tmp & 1;
-    tmp >>= 1;
+    uint8_t tmp = r0 >> 2;
+    int carry = (r0 >> 1) & 1;
 
-    int c1 = r[2] & 0x80;
-    r[2] = r[2] << 1 | c;
+    int out = r2 >> 7;
+    r2 = (r2 << 1) | carry;
+    carry = out;
 
-    int c2 = r[1] & 0x80;
-    r[1] = r[1] << 1 | c1 >> 7;
+    out = r1 >> 7;
+    r1 = (r1 << 1) | carry;
+    carry = out ^ 1;
 
-    tmp = tmp - ((RandNumb & 0xFF) + (1 - c2));
-    int c3 = tmp & 1;
-    tmp >>= 1;
+    tmp = tmp - r0 - carry;
+    r0 = (r0 >> 1) | ((tmp & 1) << 7);
 
-    r[0] = r[0] >> 1 | c3 << 7;
+    RandNumb = (RandNumb & 0xFF000000) | (r2 << 16) | (r1 << 8) | r0;
 
-    return r[0] ^ r[1];
+    return r0 ^ r1;
 }
 
 // from WIN32LIB/MISC/LIB.CPP

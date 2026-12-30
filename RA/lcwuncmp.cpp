@@ -36,6 +36,7 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include <stdint.h>
+#include <string.h>
 
 extern "C" {
 
@@ -76,7 +77,7 @@ unsigned long __cdecl LCW_Uncompress (void * source, void * dest, unsigned long 
 //unsigned long LCW_Uncompress (void * source, void * dest, unsigned long length)
 {
 	unsigned char * source_ptr, * dest_ptr, * copy_ptr, * dest_end, op_code, data;
-	unsigned	  count, * word_dest_ptr, word_data;
+	unsigned	  count;
 
 	/* Copy the source and destination ptrs. */
 	source_ptr = (unsigned char*) source;
@@ -129,30 +130,15 @@ unsigned long __cdecl LCW_Uncompress (void * source, void * dest, unsigned long 
 
 					/* Do a long run. */
 					count = *source_ptr + ((unsigned) *(source_ptr + 1) << 8);
-					word_data = data = *(source_ptr + 2);
-					word_data  = (word_data << 24) + (word_data << 16) + (word_data << 8) + word_data;
+					data = *(source_ptr + 2);
 					source_ptr += 3;
 
 					// clamp to decompressed size
 					if(count > dest_end - dest_ptr)
 						count = dest_end - dest_ptr;
 
-					copy_ptr = dest_ptr + 4 - ((uintptr_t) dest_ptr & 0x3);
-					count -= (copy_ptr - dest_ptr);
-					while (dest_ptr < copy_ptr) *dest_ptr++ = data;
-
-					word_dest_ptr = (unsigned*) dest_ptr;
-
-					dest_ptr += (count & 0xfffffffc);
-
-					while (word_dest_ptr < (unsigned*) dest_ptr) {
-						*word_dest_ptr		= word_data;
-						*(word_dest_ptr + 1) = word_data;
-						word_dest_ptr += 2;
-					}
-
-					copy_ptr = dest_ptr + (count & 0x3);
-					while (dest_ptr < copy_ptr) *dest_ptr++ = data;
+					memset(dest_ptr, data, count);
+					dest_ptr += count;
 
 				} else {
 

@@ -51,6 +51,17 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include	"function.h"
+
+
+/*
+**	A target value can outlive its object. The slot in the heap then contains the remains of the
+**	object, which must not be used.
+*/
+template<class T>
+static inline T * Active_Only(T * object)
+{
+	return((object != NULL && object->IsActive) ? object : NULL);
+}
 #include	"target.h"
 
 
@@ -134,7 +145,7 @@ TeamTypeClass * As_TeamType(TARGET target)
  *=============================================================================================*/
 AnimClass * As_Animation(TARGET target)
 {
-	return(Is_Target_Animation(target) ? Anims.Raw_Ptr(Target_Value(target)) : NULL);
+	return(Is_Target_Animation(target) ? Active_Only(Anims.Raw_Ptr(Target_Value(target))) : NULL);
 }
 
 
@@ -155,7 +166,7 @@ AnimClass * As_Animation(TARGET target)
  *=============================================================================================*/
 BulletClass * As_Bullet(TARGET target)
 {
-	return(Is_Target_Bullet(target) ? Bullets.Raw_Ptr(Target_Value(target)) : NULL);
+	return(Is_Target_Bullet(target) ? Active_Only(Bullets.Raw_Ptr(Target_Value(target))) : NULL);
 }
 
 
@@ -176,7 +187,7 @@ BulletClass * As_Bullet(TARGET target)
  *=============================================================================================*/
 AircraftClass * As_Aircraft(TARGET target)
 {
-	return(Is_Target_Aircraft(target) ? Aircraft.Raw_Ptr(Target_Value(target)) : NULL);
+	return(Is_Target_Aircraft(target) ? Active_Only(Aircraft.Raw_Ptr(Target_Value(target))) : NULL);
 }
 
 
@@ -294,7 +305,7 @@ ObjectClass * As_Object(TARGET target)
  *=============================================================================================*/
 UnitClass * As_Unit(TARGET target)
 {
-	return(Is_Target_Unit(target) ? Units.Raw_Ptr(Target_Value(target)) : NULL);
+	return(Is_Target_Unit(target) ? Active_Only(Units.Raw_Ptr(Target_Value(target))) : NULL);
 }
 
 
@@ -316,7 +327,7 @@ UnitClass * As_Unit(TARGET target)
  *=============================================================================================*/
 InfantryClass * As_Infantry(TARGET target)
 {
-	return(Is_Target_Infantry(target) ? Infantry.Raw_Ptr(Target_Value(target)) : NULL);
+	return(Is_Target_Infantry(target) ? Active_Only(Infantry.Raw_Ptr(Target_Value(target))) : NULL);
 }
 
 
@@ -345,7 +356,7 @@ TerrainClass * As_Terrain(TARGET target)
  *=============================================================================================*/
 BuildingClass * As_Building(TARGET target)
 {
-	return(Is_Target_Building(target) ? Buildings.Raw_Ptr(Target_Value(target)) : NULL);
+	return(Is_Target_Building(target) ? Active_Only(Buildings.Raw_Ptr(Target_Value(target))) : NULL);
 }
 
 

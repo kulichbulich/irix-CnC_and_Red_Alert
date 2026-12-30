@@ -95,7 +95,7 @@ void XMP_Double_Mul(digit * prod, const digit * multiplicand, const digit * mult
 int xmp_stage_modulus(const digit * n_modulus, int precision);
 int XMP_Mod_Mult(digit * prod, const digit * multiplicand, const digit * multiplier, int precision);
 void XMP_Mod_Mult_Clear(int precision);
-unsigned short mp_quo_digit(unsigned short * dividend);
+unsigned short mp_quo_digit(const digit * number, int index);
 int xmp_exponent_mod(digit * expout, const digit * expin, const digit * exponent_ptr, const digit * modulus, int precision);
 bool XMP_Is_Small_Prime(const digit * candidate, int precision);
 bool XMP_Small_Divisors_Test(const digit * candidate, int precision);

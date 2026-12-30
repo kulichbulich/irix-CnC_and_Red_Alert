@@ -1,15 +1,8 @@
-#include <stdio.h>
-#include <SDL.h>
 #include "timer.h"
 
+#include "hal/time.h"
+
 bool TimerSystemOn = false;
-
-static Uint32 TimerCallback(Uint32 interval, void *param)
-{
-    ((WinTimerClass *)param)->Update_Tick_Count();
-
-    return interval;
-}
 
 // TimerClass/CountDownTimerClass are mostly used by TD
 // (RA has it's own impl)
@@ -83,12 +76,11 @@ long CountDownTimerClass::Time(void)
 	return ticks;
 }
 
-WinTimerClass::WinTimerClass(unsigned freq, bool partial) : SysTicks(0), UserTicks(0)
+// The original used a multimedia timer that incremented a counter. Calculating
+// the count from the clock is exact for every frequency and needs no thread.
+WinTimerClass::WinTimerClass(unsigned freq, bool partial) : Frequency(freq), StartTime(hal_ticks_us())
 {
-    SDL_Init(SDL_INIT_TIMER);
-    TimerHandle = SDL_AddTimer(1000 / freq, TimerCallback, this);
-
-	TimerSystemOn = TimerHandle != 0;
+	TimerSystemOn = true;
 
     // TickCount is a completely different type to TimerClass (TTimerClass<SystemTimerClass>)
     //if(!partial)
@@ -97,22 +89,15 @@ WinTimerClass::WinTimerClass(unsigned freq, bool partial) : SysTicks(0), UserTic
 
 WinTimerClass::~WinTimerClass()
 {
-    SDL_RemoveTimer(TimerHandle);
 	TimerSystemOn = false;
-}
-
-void WinTimerClass::Update_Tick_Count(void)
-{
-    SysTicks++;
-    UserTicks++;
 }
 
 unsigned WinTimerClass::Get_System_Tick_Count(void)
 {
-    return SysTicks;
+    return (unsigned)((hal_ticks_us() - StartTime) * Frequency / 1000000);
 }
 
 uint32_t Get_Time_Ms()
 {
-    return SDL_GetTicks();
+    return hal_ticks_ms();
 }

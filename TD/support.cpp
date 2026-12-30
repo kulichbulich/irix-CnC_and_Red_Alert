@@ -25,8 +25,8 @@ void *Conquer_Build_Fading_Table(void const *palette, void *dest, int color, int
     // Record the target gun values.
     auto pal8 = (uint8_t *)palette;
     targetred = pal8[color * 3 + 0];
-    targetgreen = pal8[color * 3 + 0];
-    targetblue = pal8[color * 3 + 0];
+    targetgreen = pal8[color * 3 + 1];
+    targetblue = pal8[color * 3 + 2];
 
     // Main loop
 
@@ -70,7 +70,7 @@ void *Conquer_Build_Fading_Table(void const *palette, void *dest, int color, int
 			compval += diff * diff;
 			diff = palptr[1] - idealgreen;
 			compval += diff * diff;
-			diff = palptr[2] - idealgreen;
+			diff = palptr[2] - idealblue;
 			compval += diff * diff;
 
 			if(compval == 0) // If perfect match found then quit early.

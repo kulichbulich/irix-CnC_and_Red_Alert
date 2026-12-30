@@ -236,8 +236,8 @@ void LogicClass::AI(void)
 	for (index = 0; index < Buildings.Count(); index++) {
 		BuildingClass const * building = Buildings.Ptr(index);
 		if (building->IsLocked && (GameToPlay != GAME_NORMAL || !building->House->IsHuman || building->IsDiscoveredByPlayer)) {
-			building->House->NewBScan |= (1L << building->Class->Type);
-			if (!building->IsInLimbo) building->House->NewActiveBScan |= (1L << building->Class->Type);
+			building->House->NewBScan |= STRUCT_BIT(building->Class->Type);
+			if (!building->IsInLimbo) building->House->NewActiveBScan |= STRUCT_BIT(building->Class->Type);
 		}
 	}
 

@@ -49,6 +49,7 @@
 
 #include	"function.h"
 #include	"mixfile.h"
+#include	"hal/endian.h"
 
 
 template<class T> int Compare(T const *obj1, T const *obj2) {
@@ -128,7 +129,7 @@ MixFileClass::~MixFileClass(void)
 		free((char *)Filename);
 	}
 	if (Data) {
-		delete [] Data;
+		delete [] (char *)Data;
 	}
 	if (Buffer) {
 		delete [] Buffer;
@@ -185,8 +186,8 @@ MixFileClass::MixFileClass(char const *filename)
 
 		file.Open();
 		file.Read(&fileheader, sizeof(fileheader));
-		Count = fileheader.count;
-		DataSize = fileheader.size;
+		Count = (int16_t)hal_le16((uint16_t)fileheader.count);
+		DataSize = (int32_t)hal_le32((uint32_t)fileheader.size);
 
 		/*
 		**	Load up the offset control array. This could be located in
@@ -195,6 +196,13 @@ MixFileClass::MixFileClass(char const *filename)
 		Buffer = new SubBlock [Count];
 		if (Buffer) {
 			file.Read(Buffer, Count * sizeof(SubBlock));
+			if (HAL_BIG_ENDIAN) {
+				for (int index = 0; index < Count; index++) {
+					Buffer[index].CRC = (int32_t)hal_le32((uint32_t)Buffer[index].CRC);
+					Buffer[index].Offset = (int32_t)hal_le32((uint32_t)Buffer[index].Offset);
+					Buffer[index].Size = (int32_t)hal_le32((uint32_t)Buffer[index].Size);
+				}
+			}
 		}
 		file.Close();
 	} else {
@@ -383,7 +391,7 @@ bool MixFileClass::Cache(void)
 void MixFileClass::Free(void)
 {
 	if (Data) {
-		delete [] Data;
+		delete [] (char *)Data;
 		Data = 0;
 	}
 }

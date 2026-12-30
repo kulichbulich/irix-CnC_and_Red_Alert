@@ -295,6 +295,14 @@ void GScreenClass::Input(KeyNumType & key, int & x, int & y)
 
 		key = Buttons->Input();
 
+		/*
+		**	The mouse may have moved since the position was fetched above.
+		*/
+		if ((key & ~KN_RLSE_BIT) == KN_LMOUSE || (key & ~KN_RLSE_BIT) == KN_RMOUSE) {
+			x = _Kbd->MouseQX;
+			y = _Kbd->MouseQY;
+		}
+
 		Set_Logic_Page(oldpage);
 
 	} else {

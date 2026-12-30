@@ -43,6 +43,7 @@
 
 
 #include "blowfish.h"
+#include "hal/platform.h"
 #include	<string.h>
 #include	<assert.h>
 
@@ -54,12 +55,19 @@
 **	just happens to be how the Blowfish algorithm was designed.
 */
 typedef union {
-	unsigned long Long;
+	uint32_t Long;
 	struct {
+#if HAL_BIG_ENDIAN
+		unsigned char C0;
+		unsigned char C1;
+		unsigned char C2;
+		unsigned char C3;
+#else
 		unsigned char C3;
 		unsigned char C2;
 		unsigned char C1;
 		unsigned char C0;
+#endif
 	} Char;
 } Int;
 

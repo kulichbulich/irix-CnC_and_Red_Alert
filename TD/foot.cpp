@@ -276,7 +276,7 @@ void FootClass::Debug_Dump(MonoClass *mono) const
 void FootClass::Set_Speed(int speed)
 {
 	speed &= 0xFF;
-	((unsigned char &)Speed) = speed;
+	Speed = (Speed & ~0xFF) | speed;		// only the low byte, on every byte order
 }
 
 
@@ -792,7 +792,9 @@ bool FootClass::Start_Driver(COORDINATE &headto)
 		/*
 		**	Check for crate goodie finder here.
 		*/
-		if (Map[Coord_Cell(headto)].Goodie_Check(this)) {
+		bool ok = Map[Coord_Cell(headto)].Goodie_Check(this);
+		if (!IsActive) return(false);
+		if (ok) {
 			return(true);
 		}
 
@@ -1869,6 +1871,23 @@ void FootClass::Detach(TARGET target, bool all)
 	*/
 	if (TarCom == target && House->IsHuman) {
 		Path[0] = FACING_NONE;
+	}
+
+	/*
+	**	Restoring the mission can start a move, and this may choose to attack the very object that
+	**	is going away because it is still in the way. No reference to it may remain.
+	*/
+	if (TarCom == target) {
+		Assign_Target(TARGET_NONE);
+	}
+	if (NavCom == target) {
+		NavCom = TARGET_NONE;
+	}
+	if (SuspendedTarCom == target) {
+		SuspendedTarCom = TARGET_NONE;
+	}
+	if (SuspendedNavCom == target) {
+		SuspendedNavCom = TARGET_NONE;
 	}
 }
 

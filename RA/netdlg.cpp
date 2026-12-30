@@ -4330,8 +4330,12 @@ static int Net_New_Dialog(void)
 	//	Init random-number generator, & create a seed to be used for all random
 	//	numbers from here on out
 	//------------------------------------------------------------------------
-	srand(time(NULL));
-	Seed = rand();
+	if (CustomSeed != 0) {
+		Seed = CustomSeed;		// -SEED<n>, so that a network game can be repeated
+	} else {
+		srand(time(NULL));
+		Seed = rand();
+	}
 
 	//------------------------------------------------------------------------
 	//	Init the message display system

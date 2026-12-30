@@ -897,7 +897,7 @@ void Send_Statistics_Packet(void)
 	/*
 	** Tidy up
 	*/
-	delete [] packet;
+	delete [] (char *)packet;
 
 	GameStatisticsPacketSent = true;
 #endif // INTERNET_OFF

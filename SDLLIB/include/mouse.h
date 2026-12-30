@@ -63,7 +63,6 @@ class WWMouseClass {
 		void Set_Cursor_Clip(void);
 		void Clear_Cursor_Clip(void);
 
-		void Update_Palette();
 		void Update_Pos(int x, int y);
 
 	private:
@@ -73,11 +72,6 @@ class WWMouseClass {
 		};
 
 		uint8_t	*				MouseCursor = NULL;	// pointer to the mouse cursor in memory
-		void *					SDLCursor = NULL;
-		void *					SDLSurface = NULL;
-		int						MouseXHot;		// X hot spot of the current mouse cursor
-		int						MouseYHot;		// Y hot spot of the current mouse cursor
-
 		int						MaxWidth;		// maximum width of mouse background buffer
 		int						MaxHeight;		// maximum height of mouse background buffer
 
@@ -89,12 +83,11 @@ class WWMouseClass {
 		char						MCCount;			// nesting count for conditional hide mouse
 
 		GraphicViewPortClass	*Screen;			// pointer to the surface mouse was init'd with
-		char *					PrevCursor;		// pointer to previous cursor shape
+		void *					PrevCursor = NULL;	// pointer to previous cursor shape
 		int						MouseUpdate;
 		int						State;
 
 		int LastX = 0, LastY = 0;
-		bool PaletteDirty = false;
 };
 
 void Hide_Mouse(void);
@@ -106,7 +99,6 @@ void *Set_Mouse_Cursor(int hotx, int hoty, void *cursor);
 int Get_Mouse_X(void);
 int Get_Mouse_Y(void);
 
-void Update_Mouse_Palette();
 void Update_Mouse_Pos(int x, int y);
 
 #endif

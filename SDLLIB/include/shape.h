@@ -35,6 +35,7 @@
 #define SHAPE_H
 
 #include "gbuffer.h"
+#include "hal/endian.h"
 
 /*
 *********************************** Types ***********************************
@@ -77,16 +78,18 @@ typedef enum {
 
 /*
 ------------------------------- Shape header --------------------------------
+The shapes are used where they lie in the data files, so the numbers are
+little-endian and may be at any address.
 */
 #pragma pack(push, 1)
 typedef struct {
-	unsigned short		ShapeType;			// 0 = normal, 1 = 16 colors,
+	le_uint16			ShapeType;			// 0 = normal, 1 = 16 colors,
 										//  2 = uncompressed, 4 = 	<16 colors
 	unsigned char		Height;				// Height of the shape in scan lines
-	unsigned short		Width;				// Width of the shape in bytes
+	le_uint16			Width;				// Width of the shape in bytes
 	unsigned char		OriginalHeight;	// Original height of shape in scan lines
-	unsigned short		ShapeSize;			// Size of the shape, including header
-	unsigned short		DataLength;			// Size of the uncompressed shape (just data)
+	le_uint16			ShapeSize;			// Size of the shape, including header
+	le_uint16			DataLength;			// Size of the uncompressed shape (just data)
 	unsigned char		Colortable[16];	// Optional color table for compact shape
 } Shape_Type;
 
@@ -94,8 +97,8 @@ typedef struct {
 ------------------------------- Shape block ---------------------------------
 */
 typedef struct {
-	unsigned short		NumShapes;			// number of shapes in the block
-	uint32_t		Offsets[];			// array of offsets to shape data
+	le_uint16			NumShapes;			// number of shapes in the block
+	le_uint32			Offsets[];			// array of offsets to shape data
 										//  (offsets within the shape block, with
 										//  0 being the first offset value, not the
 										//  start of the shape block)

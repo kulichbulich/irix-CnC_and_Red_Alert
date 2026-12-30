@@ -40,21 +40,40 @@
 
 
 #include "function.h"
+#include "hal/endian.h"
 
 #define SUBFRAMEOFFS			7	// 3 1/2 frame offsets loaded (2 offsets/frame)
 
 
 #define	Apply_Delta(buffer, delta)		Apply_XOR_Delta((char*)(buffer), (char*)(delta))
 
+/*
+**	The header is used where it lies in the data file: the numbers are
+**	little-endian and may be at any address.
+*/
 typedef struct {
-	unsigned short frames;
-	unsigned short x;
-	unsigned short y;
-	unsigned short width;
-	unsigned short height;
-	unsigned short largest_frame_size;
-	short				flags;
+	le_uint16 frames;
+	le_uint16 x;
+	le_uint16 y;
+	le_uint16 width;
+	le_uint16 height;
+	le_uint16 largest_frame_size;
+	le_int16	flags;
 } KeyFrameHeaderType;
+
+
+/*
+**	Fetches offsets of frames, which follow the header in the file, two for
+**	each frame.
+*/
+static void Get_Frame_Offsets(void const * dataptr, unsigned frame, uint32_t * offset, int count)
+{
+	unsigned char const * ptr = (unsigned char const *)dataptr + ((unsigned long)frame << 3) + sizeof(KeyFrameHeaderType);
+
+	for (int index = 0; index < count; index++) {
+		offset[index] = hal_get_le32(ptr + index * sizeof(uint32_t));
+	}
+}
 
 #define	INITIAL_BIG_SHAPE_BUFFER_SIZE	12000*1024
 #define	THEATER_BIG_SHAPE_BUFFER_SIZE 1000*1024
@@ -336,8 +355,7 @@ void *Build_Frame(void const *dataptr, unsigned short framenumber, void *buffptr
 	buffsize = keyfr->width * keyfr->height;
 
 	// get offset into data
-	ptr = (char *)Add_Long_To_Pointer( dataptr, (((unsigned long)framenumber << 3) + sizeof(KeyFrameHeaderType)) );
-	Mem_Copy( ptr, &offset[0], 12L );
+	Get_Frame_Offsets(dataptr, framenumber, offset, 3);
 	frameflags = (char)(offset[0] >> 24);
 
 
@@ -354,8 +372,7 @@ void *Build_Frame(void const *dataptr, unsigned short framenumber, void *buffptr
 		if ( (frameflags & KF_DELTA) ) {
 			currframe = (unsigned short)offset[1];
 
-			ptr = (char *)Add_Long_To_Pointer( dataptr, (((unsigned long)currframe << 3) + sizeof(KeyFrameHeaderType)) );
-			Mem_Copy( ptr, &offset[0], (long)(SUBFRAMEOFFS * sizeof(uint32_t)) );
+			Get_Frame_Offsets(dataptr, currframe, offset, SUBFRAMEOFFS);
 		}
 
 		// key frame
@@ -416,10 +433,7 @@ void *Build_Frame(void const *dataptr, unsigned short framenumber, void *buffptr
 
 				if ( subframe >= (SUBFRAMEOFFS - 1) &&
 					currframe <= framenumber ) {
-					Mem_Copy( Add_Long_To_Pointer( dataptr,
-									(((unsigned long)currframe << 3) +
-									sizeof(KeyFrameHeaderType)) ),
-						&offset[0], (long)(SUBFRAMEOFFS * sizeof(uint32_t)) );
+					Get_Frame_Offsets(dataptr, currframe, offset, SUBFRAMEOFFS);
 					subframe = 0;
 				}
 			}
@@ -586,7 +600,7 @@ bool Get_Build_Frame_Palette(void const * dataptr, void * palette)
 {
 	if (dataptr && (((KeyFrameHeaderType const *)dataptr)->flags & 1)) {
 		char const * ptr = (char const *)Add_Long_To_Pointer( dataptr,
-							( (( (long)sizeof(unsigned long) << 1) *
+							( (( (long)sizeof(uint32_t) << 1) *
 								((KeyFrameHeaderType *) dataptr)->frames ) +
 							16 + sizeof(KeyFrameHeaderType) ) );
 

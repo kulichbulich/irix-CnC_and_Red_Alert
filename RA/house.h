@@ -557,11 +557,13 @@ class HouseClass {
 		**	building is in construction, it will be reflected in this total.
 		*/
 #ifdef FIXIT_ANTS
-		int BQuantity[STRUCT_COUNT-3];
+		// The arrays used to be 3 elements (the ants) too short, and every ant
+		// was counted in the array that followed.
+		int BQuantity[STRUCT_COUNT];
 #ifdef FIXIT_CSII	//	checked - ajw 9/28/98
-		int UQuantity[UNIT_RA_COUNT-3];
+		int UQuantity[UNIT_RA_COUNT];
 #else
-		int UQuantity[UNIT_COUNT-3];
+		int UQuantity[UNIT_COUNT];
 #endif
 #else
 		int BQuantity[STRUCT_COUNT];

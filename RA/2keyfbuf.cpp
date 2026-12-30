@@ -114,41 +114,57 @@ inline void Do_Old_Blit(int line_count, int pixel_count, uint8_t *src_offset, ui
     do
     {
         // original asm unrolled this 32 times
-        for(int x = 0; x < pixel_count; x++)
+        const uint8_t *end = src_offset + pixel_count;
+        while(src_offset != end)
         {
             uint8_t pixel = *src_offset++;
-            if(pixel || !(flags & BLIT_TRANSPARENT))
+            if(!pixel && (flags & BLIT_TRANSPARENT))
             {
-				if(flags & BLIT_PREDATOR)
-				{
-					int pred = BFPartialCount + BFPartialPred;
-					BFPartialCount = pred & 0xFF;
-					// is this a predator pixel?
-					if(pred >> 8)
-					{
-						// pick up a color offset a pseudo-random amount from the current viewport address
-						pixel = dst_offset[BFPredTable[BFPredOffset >> 1]];
-						BFPredOffset = (BFPredOffset + 2) & PRED_MASK;
-					}
-				}
-
-                if(flags & BLIT_GHOST)
+                dst_offset++;
+                // skip the rest of a transparent run by four pixels
+                if(!((uintptr_t)src_offset & 3))
                 {
-                    uint8_t is_trans = IsTranslucent[pixel];
-                    if(is_trans != 0xFF) // is it a translucent color?
-                        pixel = Translucent[is_trans << 8 | *dst_offset];
+                    while(end - src_offset >= 4 && *(const uint32_t *)src_offset == 0)
+                    {
+                        src_offset += 4;
+                        dst_offset += 4;
+                    }
                 }
+                continue;
+            }
 
-                if(flags & BLIT_FADING)
+            if(flags & BLIT_PREDATOR)
+            {
+                int pred = BFPartialCount + BFPartialPred;
+                BFPartialCount = pred & 0xFF;
+                // is this a predator pixel?
+                if(pred >> 8)
                 {
-                    // run color through fading table
-                    for(int f = 0; f < FadingNum; f++)
+                    // pick up a color offset a pseudo-random amount from the current viewport address
+                    pixel = dst_offset[BFPredTable[BFPredOffset >> 1]];
+                    BFPredOffset = (BFPredOffset + 2) & PRED_MASK;
+                }
+            }
+
+            if(flags & BLIT_GHOST)
+            {
+                uint8_t is_trans = IsTranslucent[pixel];
+                if(is_trans != 0xFF) // is it a translucent color?
+                    pixel = Translucent[is_trans << 8 | *dst_offset];
+            }
+
+            if(flags & BLIT_FADING)
+            {
+                // run color through fading table; nearly always once
+                pixel = FadingTable[pixel];
+                if(FadingNum != 1)
+                {
+                    for(int f = 1; f < FadingNum; f++)
                         pixel = FadingTable[pixel];
                 }
-
-                *dst_offset = pixel;
             }
-            dst_offset++;
+
+            *dst_offset++ = pixel;
         }
 
         src_offset += src_adjust_width;
@@ -247,7 +263,10 @@ extern "C" long Buffer_Frame_To_Page(int x, int y, int w, int h, void *src, Grap
 		jflags |= BLIT_FADING;
 
 		if(!FadingNum)
+		{
 			flags &= ~SHAPE_FADING; // don't fade
+			jflags &= ~BLIT_FADING;
+		}
 
 		// ShapeJumpTableAddress[4] = Single_Line_Single_Fade
 		// ShapeJumpTableAddress[5] = Single_Line_Single_Fade_Trans
@@ -328,7 +347,7 @@ extern "C" long Buffer_Frame_To_Page(int x, int y, int w, int h, void *src, Grap
 	int src_adjust_width = w - (dst_x1 - dst_x0);
 
     int dst_area = dest.Get_XAdd() + dest.Get_Width() + dest.Get_Pitch();
-    auto dst_offset = dest.Get_Offset() + dst_x0 + dst_y0 * dst_area;
+    auto dst_offset = dest.Get_Pixels() + dst_x0 + dst_y0 * dst_area;
 	int dst_adjust_width = dst_area - (dst_x1 - dst_x0);
 
 	if(use_old_draw)
@@ -338,6 +357,8 @@ extern "C" long Buffer_Frame_To_Page(int x, int y, int w, int h, void *src, Grap
 
 		int pixel_count = dst_x1 - dst_x0;
 		int line_count = dst_y1 - dst_y0;
+
+		dest.Mark_Drawn(dst_x0, dst_y0, dst_x1, dst_y1);
 
 		switch(jflags & BLIT_OLD)
 		{

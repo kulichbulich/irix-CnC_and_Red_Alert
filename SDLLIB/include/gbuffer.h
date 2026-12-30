@@ -212,7 +212,13 @@ class GraphicViewPortClass {
 		/*===================================================================*/
 		/* define functions to get at the private data members					*/
 		/*===================================================================*/
+		// The pixels, for code that writes them itself. This counts as a change of the
+		// whole viewport, so get the address again after each display of the picture.
 		uint8_t*	Get_Offset(void);
+		// The pixels for reading, or for writing with a call of Mark_Drawn.
+		uint8_t*	Get_Pixels(void) const {return(Offset);}
+		// This part of the viewport was changed. x1 and y1 are the first pixels behind it.
+		inline void	Mark_Drawn(int x0, int y0, int x1, int y1);
 		int	Get_Height(void);
 		int	Get_Width(void);
 		int	Get_XAdd(void);
@@ -325,16 +331,35 @@ class GraphicBufferClass : public GraphicViewPortClass, public BufferClass {
 
 		void Scale_Rotate(BitmapClass &bmp,TPoint2D const &pt,long scale,unsigned char angle);
 
-		bool Is_Window_Surface() const {return WindowTexture != NULL;}
-		void Update_Window_Surface(bool end_frame);
-		void Update_Palette(uint8_t *palette);
-		const void *Get_Palette() const;
+		bool Is_Window_Surface() const {return IsWindow;}
+
+		virtual void *Get_Buffer(void);
+
+		// Remember that a part has changed, see display.cpp.
+		void Mark(int x0, int y0, int x1, int y1);
+		void Mark_All(void) {Mark(0, 0, Width, Height);}
+		// Somebody has the address of the pixels until the buffer is unlocked.
+		void Set_Raw(void) {IsRaw = true;}
+		// Like a blit of the whole buffer to the window, but only where it is needed.
+		// Returns false if the buffers do not match.
+		bool Copy_To_Window(GraphicBufferClass &window);
+
+		// Display the buffer if it has changed. Returns false if it has not.
+		bool Present(void);
+		// The same if the change was a while ago.
+		void Present_If_Late(void);
+		void Flag_Changed(void);
 
 	protected:
-		void Init_Display_Surface();
-		void *WindowTexture = NULL;
-		void *PaletteSurface = NULL;
-		int RedrawTimer = 0;
+		bool IsWindow = false;		// this is the frame buffer of the HAL
+		bool IsChanged = false;		// drawn to, but not displayed yet
+		uint32_t ChangeTime = 0;	// since when
+		bool IsRaw = false;
+
+		// Tiles of 16x16 pixels that were drawn to since the last Copy_To_Window,
+		// one bit for each. Larger buffers are treated as always changed.
+		enum {TILE_SHIFT = 4, TILE_SIZE = 1 << TILE_SHIFT, TILE_ROWS = 32, TILE_COLUMNS = 64};
+		uint64_t Drawn[TILE_ROWS] = {};
 };
 
 void Do_Set_Palette(void *palette);
@@ -427,8 +452,17 @@ inline bool GraphicViewPortClass::Unlock(void)
  * HISTORY:                                                                *
  *   06/07/1994 PWG : Created.                                             *
  *=========================================================================*/
+inline void GraphicViewPortClass::Mark_Drawn(int x0, int y0, int x1, int y1)
+{
+	GraphicBuff->Mark(XPos + x0, YPos + y0, XPos + x1, YPos + y1);
+}
+
 inline uint8_t * GraphicViewPortClass::Get_Offset(void)
 {
+	if (GraphicBuff) {
+		GraphicBuff->Set_Raw();
+		Mark_Drawn(0, 0, Width, Height);
+	}
 	return(Offset);
 }
 

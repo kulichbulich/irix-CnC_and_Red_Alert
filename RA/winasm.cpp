@@ -16,6 +16,8 @@ extern "C" void ModeX_Blit(GraphicBufferClass * source)
 extern "C" void Asm_Interpolate(unsigned char* src_ptr, unsigned char* dest_ptr, int lines, int src_width, int dest_width)
 {
 	// this one line doubles by skipping every other line
+	// The pixels are read and written one by one, so that the byte order and
+	// the alignment of the buffers do not matter.
 	auto old_dest = dest_ptr;
 
 	auto interp_table_flat = (uint8_t *)PaletteInterpolationTable;
@@ -30,27 +32,24 @@ extern "C" void Asm_Interpolate(unsigned char* src_ptr, unsigned char* dest_ptr,
 		// convert 2 pixels of source into 4 pixels of destination
 		do
 		{
-			// read four pixels (we use three)
-			auto in_pixels = *(uint32_t *)src_ptr;
+			// three pixels of the source: two to copy and the next one to blend with
+			unsigned p0 = src_ptr[0], p1 = src_ptr[1], p2 = src_ptr[2];
 			src_ptr += 2;
 
-			auto interped = interp_table_flat[in_pixels & 0xFFFF];
-			auto interped2 = interp_table_flat[(in_pixels >> 8) & 0xFFFF];
-			
-			auto out_pixels = (in_pixels & 0xFF) | interped << 8 | (in_pixels & 0xFF00) << 8 | interped2 << 24;
-
-			*(uint32_t *)out_ptr = out_pixels;
+			out_ptr[0] = p0;
+			out_ptr[1] = interp_table_flat[p0 | p1 << 8];
+			out_ptr[2] = p1;
+			out_ptr[3] = interp_table_flat[p1 | p2 << 8];
 			out_ptr += 4;
-
 		}
 		while(--pixel_count);
 
 		// do the last three pixels and a blank
-		auto in_pixels = *(uint16_t *)src_ptr;
+		unsigned p0 = src_ptr[0], p1 = src_ptr[1];
 		src_ptr += 2;
-		*out_ptr++ = in_pixels & 0xFF;
-		*out_ptr++ = interp_table_flat[in_pixels];
-		*out_ptr++ = in_pixels >> 8;
+		*out_ptr++ = p0;
+		*out_ptr++ = interp_table_flat[p0 | p1 << 8];
+		*out_ptr++ = p1;
 		*out_ptr++ = 0;
 
 		old_dest += dest_width; // skip every other line
@@ -75,28 +74,25 @@ extern "C" void Asm_Interpolate_Line_Double(unsigned char* src_ptr, unsigned cha
 		// convert 2 pixels of source into 4 pixels of destination
 		do
 		{
-			// read four pixels (we use three)
-			auto in_pixels = *(uint32_t *)src_ptr;
+			// three pixels of the source: two to copy and the next one to blend with
+			unsigned p0 = src_ptr[0], p1 = src_ptr[1], p2 = src_ptr[2];
 			src_ptr += 2;
 
-			auto interped = interp_table_flat[in_pixels & 0xFFFF];
-			auto interped2 = interp_table_flat[(in_pixels >> 8) & 0xFFFF];
-			
-			auto out_pixels = (in_pixels & 0xFF) | interped << 8 | (in_pixels & 0xFF00) << 8 | interped2 << 24;
-
-			*(uint32_t *)out_ptr = out_pixels;
+			out_ptr[0] = out2_ptr[0] = p0;
+			out_ptr[1] = out2_ptr[1] = interp_table_flat[p0 | p1 << 8];
+			out_ptr[2] = out2_ptr[2] = p1;
+			out_ptr[3] = out2_ptr[3] = interp_table_flat[p1 | p2 << 8];
 			out_ptr += 4;
-			*(uint32_t *)out2_ptr = out_pixels;
 			out2_ptr += 4;
 		}
 		while(--pixel_count);
 
 		// do the last three pixels and a blank
-		auto in_pixels = *(uint16_t *)src_ptr;
+		unsigned p0 = src_ptr[0], p1 = src_ptr[1];
 		src_ptr += 2;
-		*out_ptr++ = *out2_ptr++ = in_pixels & 0xFF;
-		*out_ptr++ = *out2_ptr++ = interp_table_flat[in_pixels];
-		*out_ptr++ = *out2_ptr++ = in_pixels >> 8;
+		*out_ptr++ = *out2_ptr++ = p0;
+		*out_ptr++ = *out2_ptr++ = interp_table_flat[p0 | p1 << 8];
+		*out_ptr++ = *out2_ptr++ = p1;
 		*out_ptr++ = *out2_ptr++ = 0;
 
 		old_dest += dest_width;

@@ -2714,7 +2714,7 @@ static int Com_Settings_Dialog( SerialSettingsType *settings )
 				if (initstrlist.Current_Index() != initstr_index) {
 					initstr_index = initstrlist.Current_Index();
 					item = (char *)initstrlist.Current_Item();
-					strncpy( initstrbuf, item, INITSTRBUF_MAX );
+					if (item != NULL) strncpy( initstrbuf, item, INITSTRBUF_MAX );
 					initstr_edt.Set_Text( initstrbuf, INITSTRBUF_MAX );
 				}
 				initstr_edt.Set_Focus();
@@ -6207,7 +6207,7 @@ static void Build_Phone_Listbox (ListClass *list, EditClass *edit, char *buf)
 			strcpy( phonename, " " );
 		} else {
 			strncpy( phonename, PhoneBook[i]->Name, 20 );
-			phonename[21] = 0;
+			phonename[20] = 0;
 		}
 
 		if ( !(strlen( PhoneBook[i]->Number )) ) {

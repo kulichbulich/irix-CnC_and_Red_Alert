@@ -70,7 +70,7 @@ LCWStraw::LCWStraw(CompControl control, int blocksize) :
 		Buffer2(NULL),
 		BlockSize(blocksize)
 {
-	SafetyMargin = BlockSize/128+1;
+	SafetyMargin = BlockSize;
 	Buffer = new char[BlockSize+SafetyMargin];
 	if (control == COMPRESS) {
 		Buffer2 = new char[BlockSize+SafetyMargin];

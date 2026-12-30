@@ -37,7 +37,7 @@
 #ifndef WINDOWS_H
 #define WINDOWS_H
 
-union SDL_Event;
+struct HalEvent;
 
 /*=========================================================================*/
 /* The following prototypes are for the file: WINDOWS.CPP						*/
@@ -45,10 +45,16 @@ union SDL_Event;
 int Change_Window(int windnum);
 
 
-void SDL_Create_Main_Window(const char *title, int width, int height);
-void SDL_Event_Loop();
-void SDL_Event_Handler(SDL_Event *event); // implemented in app
-void SDL_Send_Quit();
+// Enlarge the window. The text is a number: 2, 4, 8 or 16, or 1 for no change.
+// Returns false for anything else. To be called before Open_Main_Window.
+bool Set_Window_Scale(const char *text);
+bool Open_Main_Window(const char *title, int width, int height);
+void Event_Loop();
+void App_Event_Handler(const HalEvent &event); // implemented in the game
+void Send_Quit();
+
+// Display what has been drawn and handle events. Waits a moment if there is
+// nothing to display.
 void Video_End_Frame();
 
 /*

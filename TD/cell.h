@@ -38,6 +38,7 @@
 #ifndef CELL_H
 #define CELL_H
 
+#include	"hal/platform.h"
 #include	"building.h"
 #include	"unit.h"
 #include	"template.h"
@@ -156,6 +157,17 @@ class CellClass
 		*/
 		union {
 			struct {
+#if HAL_BIG_ENDIAN
+				// Bit fields start at the top bit here. Composite must see Center as bit 0.
+				unsigned Building:1;
+				unsigned Monolith:1;
+				unsigned Vehicle:1;
+				unsigned SE:1;
+				unsigned SW:1;
+				unsigned NE:1;
+				unsigned NW:1;
+				unsigned Center:1;
+#else
 				unsigned Center:1;
 				unsigned NW:1;
 				unsigned NE:1;
@@ -164,6 +176,7 @@ class CellClass
 				unsigned Vehicle:1;		// Reserved for vehicle occupation.
 				unsigned Monolith:1;		// Some immovable blockage is in cell.
 				unsigned Building:1;		// A building of some time (usually blocks movement).
+#endif
 			} Occupy;
 			unsigned char Composite;
 		} Flag;

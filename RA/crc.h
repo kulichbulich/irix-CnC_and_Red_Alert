@@ -77,9 +77,17 @@ class CRCEngine {
 
 		int32_t Value(void) const {
 			if (Buffer_Needs_Data()) {
-				return((CRC << 1 | CRC >> 31) + StagingBuffer.Composite);
+				return((CRC << 1 | CRC >> 31) + Staged());
 			}
 			return(CRC);
+		};
+
+		/*
+		**	The staging buffer as the number that an x86 reads from these bytes.
+		*/
+		uint32_t Staged(void) const {
+			unsigned char const * b = (unsigned char const *)StagingBuffer.Buffer;
+			return((uint32_t)b[0] | (uint32_t)b[1] << 8 | (uint32_t)b[2] << 16 | (uint32_t)b[3] << 24);
 		};
 
 		/*

@@ -1,4 +1,3 @@
-#include <stdio.h>
 #include "iff.h"
 
 unsigned long Uncompress_Data(void const *src, void *dst)
@@ -38,10 +37,4 @@ unsigned long Uncompress_Data(void const *src, void *dst)
 	}
 
 	return 0;
-}
-
-extern "C" int LCW_Comp(void const *source, void *dest, int length)
-{
-    printf("%s\n", __func__);
-    return 0;
 }

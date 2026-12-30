@@ -2556,7 +2556,7 @@ static int Com_Settings_Dialog( SerialSettingsType *settings )
 				if (initstrlist.Current_Index() != initstr_index) {
 					initstr_index = initstrlist.Current_Index();
 					item = (char *)initstrlist.Current_Item();
-					strncpy( initstrbuf, item, INITSTRBUF_MAX );
+					if (item != NULL) strncpy( initstrbuf, item, INITSTRBUF_MAX );
 					initstr_edt.Set_Text( initstrbuf, INITSTRBUF_MAX );
 				}
 				initstr_edt.Set_Focus();
@@ -3353,8 +3353,12 @@ int Com_Scenario_Dialog(bool skirmish)
 	numbers from here on out
 	........................................................................*/
 #ifdef FIXIT_RANDOM_GAME
-	srand(time(NULL));
-	Seed = rand();
+	if (CustomSeed != 0) {
+		Seed = CustomSeed;		// -SEED<n>, so that a skirmish game can be repeated
+	} else {
+		srand(time(NULL));
+		Seed = rand();
+	}
 #else
 //	randomize();
 //	Seed = rand();
@@ -6803,7 +6807,7 @@ static void Build_Phone_Listbox (ListClass *list, EditClass *edit, char *buf)
 			strcpy( phonename, " " );
 		} else {
 			strncpy( phonename, Session.PhoneBook[i]->Name, 20 );
-			phonename[21] = 0;
+			phonename[20] = 0;
 		}
 
 		if ( !(strlen( Session.PhoneBook[i]->Number )) ) {

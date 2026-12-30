@@ -356,7 +356,7 @@ typedef struct _VQAAudio {
 	unsigned char      BitsPerSample;
 	unsigned long      BytesPerSec;
 	_SOS_COMPRESS_INFO ADPCM_Info;
-#if VQASDL_SOUND
+#if VQAHAL_SOUND
 	unsigned					ChunksMovedToAudioBuffer;
 #elif (!VQADIRECT_SOUND)
 	WORD               DigiHandle;
@@ -456,7 +456,7 @@ typedef struct _VQAData {
 	VQADrawer     Drawer;
 	VQAFlipper    Flipper;
 	unsigned long Flags;
-	long          *Foff;
+	uint32_t      *Foff;
 	long          VBIBit;
 	long          Max_CB_Size;
 	long          Max_Pal_Size;

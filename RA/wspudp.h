@@ -38,11 +38,12 @@
 #define WSPUDP_H
 
 #include	"wsproto.h"
-
+#include	"hal/net.h"
 
 
 /*
-** Class to allow access to UDP specific portions of the Winsock interface.
+** Packets over UDP. The address of a packet has the layout of an IPX address: 4 bytes network
+** number (always 0), then the IP address in the first 4 bytes of the node address.
 **
 */
 class UDPInterfaceClass : public WinsockInterfaceClass {
@@ -51,35 +52,41 @@ class UDPInterfaceClass : public WinsockInterfaceClass {
 
 		UDPInterfaceClass (void);
 		virtual ~UDPInterfaceClass(void);
-#ifdef PORTABLE
-		virtual void Event_Handler(int, SocketEvent);
-#else
-	 	virtual long Message_Handler(HWND window, UINT message, UINT wParam, LONG lParam);
-#endif
-		virtual bool Open_Socket ( SOCKET socketnum );
+
+		virtual void Close(void);
+		virtual bool Open_Socket ( int socketnum );
+		virtual void Close_Socket(void);
 		virtual void Set_Broadcast_Address ( void *address );
+		virtual void WriteTo (void *buffer, int buffer_len, void *address);
 		virtual void Broadcast (void *buffer, int buffer_len);
+		virtual void Receive (void);
 
 		virtual ProtocolEnum Get_Protocol (void) {
 			return (PROTOCOL_UDP);
-		};
-
-		virtual int Protocol_Event_Message (void) {
-			return (WM_UDPASYNCEVENT);
-		};
-
+		}
 
 	private:
 
-		/*
-		** Address to use when broadcasting a packet.
-		*/
-		DynamicVectorClass <unsigned char *> BroadcastAddresses;
+		enum {
+			MAX_ADDRESSES = 16
+		};
+
+		void Send_To (const unsigned char *host, const void *buffer, int buffer_len);
+
+		HalUdp *Socket;
 
 		/*
-		** List of local addresses.
+		** Addresses to use when broadcasting a packet.
 		*/
-		DynamicVectorClass <unsigned char *> LocalAddresses;
+		unsigned char BroadcastAddresses[MAX_ADDRESSES][4];
+		int BroadcastCount;
+
+		/*
+		** Addresses of this machine. A broadcast also comes back to its sender, such packets
+		** are thrown away.
+		*/
+		unsigned char LocalAddresses[MAX_ADDRESSES][4];
+		int LocalCount;
 };
 
 

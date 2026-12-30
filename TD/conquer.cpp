@@ -63,6 +63,7 @@
 
 #include	"function.h"
 #include  "tcpip.h"
+#include	"hal/endian.h"
 #include	<stdlib.h>
 #include	<stdio.h>
 #include	<string.h>
@@ -2262,6 +2263,10 @@ int Load_Interpolated_Palettes(char const *filename, bool add)
 
 		file.Open(READ);
 		file.Read(&num_palettes , 4);
+		num_palettes = (int)hal_le32((uint32_t)num_palettes);
+		if (num_palettes < 0 || num_palettes > (int)ARRAY_SIZE(InterpolatedPalettes) - start_palette) {
+			num_palettes = 0;		// damaged file
+		}
 
 		for (i=0 ; i<num_palettes ; i++){
 			InterpolatedPalettes[i+start_palette] = (unsigned char *)malloc (65536);
@@ -2993,6 +2998,8 @@ long VQ_Call_Back(unsigned char *, long )
 	Check_VQ_Palette_Set();
 
 #ifdef LORES
+	// The player has had the address of the pixels since before the first frame.
+	HidPage.Mark_Drawn(0, 0, HidPage.Get_Width(), HidPage.Get_Height());
 	HidPage.Blit(SeenBuff);
 #else
 	Interpolate_2X_Scale(&SysMemPage,&SeenBuff,NULL);

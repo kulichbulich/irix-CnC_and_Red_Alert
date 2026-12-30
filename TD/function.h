@@ -210,10 +210,12 @@ extern long LParam;
 
 
 extern long Frame;
-inline CELL Coord_XCell(COORDINATE coord) {return (CELL)(*(((unsigned char*)&coord)+1));}
-inline CELL Coord_YCell(COORDINATE coord) {return (CELL)(*(((unsigned char*)&coord)+3));}
+// These take the value apart with shifts, not through pointers, so that the
+// order of the bytes in memory does not matter.
+inline CELL Coord_XCell(COORDINATE coord) {return (CELL)((coord >> 8) & 0xFF);}
+inline CELL Coord_YCell(COORDINATE coord) {return (CELL)((coord >> 24) & 0xFF);}
 #ifdef PORTABLE
-inline CELL Coord_Cell(COORDINATE coord){return (CELL)(((*(((unsigned short *)&coord)+1) & 0xFF00) >> 2) | *(((unsigned char *)&coord)+1));}
+inline CELL Coord_Cell(COORDINATE coord){return (CELL)((((coord >> 16) & 0xFF00) >> 2) | ((coord >> 8) & 0xFF));}
 #else
 CELL Coord_Cell(COORDINATE coord);
 #pragma aux Coord_Cell parm [eax] \
@@ -741,13 +743,13 @@ inline int Coord_Y(COORDINATE coord) {return (short)(HIGH_WORD(coord));}
 inline int Cell_X(CELL cell) {return (int)(((unsigned)cell) & 0x3F);}
 inline int Cell_Y(CELL cell) {return (int)(((unsigned)cell) >> 6);}
 inline int Dir_Diff(DirType dir1, DirType dir2) {return (int)(*((signed char*)&dir2) - *((signed char*)&dir1));}
-inline CELL Coord_XLepton(COORDINATE coord) {return (CELL)(*((unsigned char*)&coord));}
-inline CELL Coord_YLepton(COORDINATE coord) {return (CELL)(*(((unsigned char*)&coord)+2));}
+inline CELL Coord_XLepton(COORDINATE coord) {return (CELL)(coord & 0xFF);}
+inline CELL Coord_YLepton(COORDINATE coord) {return (CELL)((coord >> 16) & 0xFF);}
 //inline COORD CellXY_Coord(unsigned x, unsigned y) {return (COORD)(MAKE_LONG(y<<8, x<<8));}
-inline COORDINATE Coord_Add(COORDINATE coord1, COORDINATE coord2) {return (COORDINATE)MAKE_LONG((*((short*)(&coord1)+1) + *((short*)(&coord2)+1)), (*((short*)(&coord1)) + *((short*)(&coord2))));}
-inline COORDINATE Coord_Sub(COORDINATE coord1, COORDINATE coord2) {return (COORDINATE)MAKE_LONG((*((short*)(&coord1)+1) - *((short*)(&coord2)+1)), (*((short*)(&coord1)) - *((short*)(&coord2))));}
-inline COORDINATE Coord_Snap(COORDINATE coord) {return (COORDINATE)MAKE_LONG((((*(((unsigned short *)&coord)+1))&0xFF00)|0x80), (((*((unsigned short *)&coord))&0xFF00)|0x80));}
-inline COORDINATE Coord_Mid(COORDINATE coord1, COORDINATE coord2) {return (COORDINATE)MAKE_LONG((*((unsigned short *)(&coord1)+1) + *((unsigned short *)(&coord2)+1))>>1, (*((unsigned short *)(&coord1)) + *((unsigned short *)(&coord2)))>>1);}
+inline COORDINATE Coord_Add(COORDINATE coord1, COORDINATE coord2) {return (COORDINATE)MAKE_LONG(((short)HIGH_WORD(coord1) + (short)HIGH_WORD(coord2)), ((short)LOW_WORD(coord1) + (short)LOW_WORD(coord2)));}
+inline COORDINATE Coord_Sub(COORDINATE coord1, COORDINATE coord2) {return (COORDINATE)MAKE_LONG(((short)HIGH_WORD(coord1) - (short)HIGH_WORD(coord2)), ((short)LOW_WORD(coord1) - (short)LOW_WORD(coord2)));}
+inline COORDINATE Coord_Snap(COORDINATE coord) {return (COORDINATE)MAKE_LONG((((unsigned short)HIGH_WORD(coord)&0xFF00)|0x80), (((unsigned short)LOW_WORD(coord)&0xFF00)|0x80));}
+inline COORDINATE Coord_Mid(COORDINATE coord1, COORDINATE coord2) {return (COORDINATE)MAKE_LONG(((unsigned short)HIGH_WORD(coord1) + (unsigned short)HIGH_WORD(coord2))>>1, ((unsigned short)LOW_WORD(coord1) + (unsigned short)LOW_WORD(coord2))>>1);}
 inline COORDINATE Cell_Coord(CELL cell) {return (COORDINATE) MAKE_LONG( (((cell & 0x0FC0)<<2)|0x80), ((((cell & 0x003F)<<1)+1)<<7) );}
 inline COORDINATE XYPixel_Coord(int x, int y) {return ((COORDINATE)MAKE_LONG((int)(((long)y*(long)ICON_LEPTON_H)/(long)ICON_PIXEL_H)/*+LEPTON_OFFSET_Y*/, (int)(((long)x*(long)ICON_LEPTON_W)/(long)ICON_PIXEL_W)/*+LEPTON_OFFSET_X*/));}
 //inline int Facing_To_16(int facing) {return Facing16[facing];}

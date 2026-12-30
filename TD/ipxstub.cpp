@@ -1,114 +1,150 @@
+// The IPX functions of the original assembly and DOS driver, over UDP.
+// A node address holds the IP address in its first 4 bytes.
 #include <cstdio>
 #include <cstring>
 
-#ifdef _WIN32
-#include <winsock.h>
-typedef int socklen_t;
-#else
-#include <unistd.h>
-#include <netinet/in.h>
-#include <sys/socket.h>
-#endif
+#include "hal/net.h"
 
 #include "ipx95.h"
 #include "ipx.h"
 
-#include "net_select.h"
+#include "netpoll.h"
+#include "netwire.h"
 
 extern long PlanetWestwoodPortNumber;
 
-static int SocketFd = -1;
-static char ReceiveBuffer[1024];
+static HalUdp *Socket = NULL;
+
+static const int MAX_LOCAL_ADDRESSES = 16;
+static uint8_t LocalAddresses[MAX_LOCAL_ADDRESSES][4];
+static int LocalCount = 0;
 
 struct RecvBuffer
 {
-    struct sockaddr_in Addr;
-    char Buffer[1024];
+    HalNetAddress From;
+    unsigned char Buffer[HAL_NET_MAX_PACKET];
     int Len;
     RecvBuffer *Next;
 };
 
 static RecvBuffer *NextRecvBuffer = NULL, *LastRecvBuffer = NULL;
 
-static void Socket_Event_Handler(int socket, SocketEvent event, void *data)
+static void Discard_Buffers()
 {
-    switch(event)
+    while(NextRecvBuffer)
     {
-        case SOCKEV_READ:
-        {
-            // recieve packet
-            struct sockaddr_in addr;
-            socklen_t addr_len = sizeof(addr);
-            int rc = recvfrom(SocketFd, ReceiveBuffer, sizeof(ReceiveBuffer), 0, (sockaddr *)&addr, &addr_len);
-            if(rc <= 0)
-                return;
-
-            // TODO: filter out self?
-
-            // add to list
-            auto new_buf = new RecvBuffer;
-            memcpy(&new_buf->Addr, &addr, sizeof(addr));
-            memcpy(new_buf->Buffer, ReceiveBuffer, rc);
-            new_buf->Len = rc;
-            new_buf->Next = NULL;
-
-            if(LastRecvBuffer) {
-                LastRecvBuffer->Next = new_buf;
-                LastRecvBuffer = new_buf;
-            } else {
-                NextRecvBuffer = LastRecvBuffer = new_buf;
-            }
-
-            break;
-        }
+        auto old_buf = NextRecvBuffer;
+        NextRecvBuffer = old_buf->Next;
+        delete old_buf;
     }
+    LastRecvBuffer = NULL;
+}
+
+// A broadcast also comes back to its sender.
+static bool Is_Own_Address(const uint8_t *host)
+{
+    for(int i = 0; i < LocalCount; i++)
+    {
+        if(memcmp(LocalAddresses[i], host, 4) == 0)
+            return true;
+    }
+    return false;
+}
+
+static void Receive_Packets(void *)
+{
+    if(!Socket)
+        return;
+
+    HalNetAddress from;
+    unsigned char data[HAL_NET_MAX_PACKET];
+    int length;
+
+    while((length = hal_udp_receive(Socket, &from, data, sizeof(data))) > 0)
+    {
+        if(Is_Own_Address(from.host))
+            continue;
+
+        Net_From_Wire(data, length);
+
+        // add to list
+        auto new_buf = new RecvBuffer;
+        new_buf->From = from;
+        memcpy(new_buf->Buffer, data, length);
+        new_buf->Len = length;
+        new_buf->Next = NULL;
+
+        if(LastRecvBuffer)
+            LastRecvBuffer->Next = new_buf;
+        else
+            NextRecvBuffer = new_buf;
+
+        LastRecvBuffer = new_buf;
+    }
+}
+
+static int Send(const uint8_t *host, const void *data, int length)
+{
+    if(!Socket)
+        return 0;
+
+    HalNetAddress to;
+    memcpy(to.host, host, 4);
+    to.port = (uint16_t)PlanetWestwoodPortNumber;
+
+    // the caller keeps its packet for a resend, so a big-endian machine converts a copy
+    unsigned char wire[HAL_NET_MAX_PACKET];
+    if(HAL_BIG_ENDIAN && length > 0 && length <= (int)sizeof(wire))
+    {
+        memcpy(wire, data, length);
+        Net_To_Wire(wire, length);
+        data = wire;
+    }
+
+    return hal_udp_send(Socket, &to, data, length);
 }
 
 bool __stdcall IPX_Initialise(void)
 {
-#ifdef _WIN32
-    WSADATA wsaData;
+    // the IPX functions are used without a matching shutdown
+    static bool done = false;
 
-    if(WSAStartup(MAKEWORD(1, 1), &wsaData) != 0)
-        return false;
-#endif
+    if(!done)
+        done = hal_net_init() != 0;
 
-    return true;
+    return done;
 }
 
 bool __stdcall IPX_Get_Outstanding_Buffer95(unsigned char *buffer)
 {
-    if(NextRecvBuffer)
-    {
-        auto header = (IPXHeaderType *)buffer;
-        auto data = buffer + sizeof(IPXHeaderType);
+    if(!NextRecvBuffer)
+        return false;
 
-        // fill in header
-        memset(header, 0, sizeof(IPXHeaderType));
+    auto old_buf = NextRecvBuffer;
+    auto header = (IPXHeaderType *)buffer;
 
-        header->Length = htons(NextRecvBuffer->Len + sizeof(IPXHeaderType));
+    // fill in header
+    memset(header, 0, sizeof(IPXHeaderType));
 
-        // store addr in the node field
-        auto &addr = NextRecvBuffer->Addr;
-        header->SourceNetworkNode[0] = addr.sin_addr.s_addr;
-        header->SourceNetworkNode[1] = addr.sin_addr.s_addr >> 8;
-        header->SourceNetworkNode[2] = addr.sin_addr.s_addr >> 16;
-        header->SourceNetworkNode[3] = addr.sin_addr.s_addr >> 24;
+    // the length is big-endian
+    int length = old_buf->Len + sizeof(IPXHeaderType);
+    auto length_bytes = (unsigned char *)&header->Length;
+    length_bytes[0] = length >> 8;
+    length_bytes[1] = length;
 
-        memcpy(data, NextRecvBuffer->Buffer, NextRecvBuffer->Len);
+    // store addr in the node field
+    memcpy(header->SourceNetworkNode, old_buf->From.host, 4);
 
-        // clean up
-        auto old_buf = NextRecvBuffer;
+    memcpy(buffer + sizeof(IPXHeaderType), old_buf->Buffer, old_buf->Len);
 
-        NextRecvBuffer = NextRecvBuffer->Next;
-        if(!NextRecvBuffer)
-            LastRecvBuffer = NULL;
+    // clean up
+    NextRecvBuffer = old_buf->Next;
+    if(!NextRecvBuffer)
+        LastRecvBuffer = NULL;
 
-        delete old_buf;
+    delete old_buf;
 
-        return true;
-    }
-    return false;
+    return true;
 }
 
 void __stdcall IPX_Shut_Down95(void)
@@ -118,74 +154,42 @@ void __stdcall IPX_Shut_Down95(void)
 
 int __stdcall IPX_Send_Packet95(unsigned char *address, unsigned char *buf, int len, unsigned char *network, unsigned char *node)
 {
-    struct sockaddr_in addr;
-	addr.sin_family = AF_INET;
-	addr.sin_port = htons(PlanetWestwoodPortNumber);
-	addr.sin_addr.s_addr = node[0] | node[1] << 8 | node[2] << 16 | node[3] << 24;
-
-    int ret = sendto(SocketFd, (const char *)buf, len, 0, (sockaddr *)&addr, sizeof(addr));
-
-    return ret > 0 ? 1 : 0;
+    return Send(node, buf, len);
 }
 
 int __stdcall IPX_Broadcast_Packet95(unsigned char *buf, int len)
 {
-    struct sockaddr_in addr;
-	addr.sin_family = AF_INET;
-	addr.sin_port = htons(PlanetWestwoodPortNumber);
-	addr.sin_addr.s_addr = INADDR_BROADCAST;
-
-    int ret = sendto(SocketFd, (const char *)buf, len, 0, (sockaddr *)&addr, sizeof(addr));
-
-    return ret > 0 ? 1 : 0;
+    static const uint8_t everyone[4] = {255, 255, 255, 255};
+    return Send(everyone, buf, len);
 }
 
 bool __stdcall IPX_Start_Listening95(void)
 {
-    return Socket_Register_Select(SocketFd, Socket_Event_Handler, NULL);
+    return Network_Register_Poll(Receive_Packets, NULL);
 }
 
 int __stdcall IPX_Open_Socket95(int socket)
 {
-    if(SocketFd != -1)
+    if(Socket || !IPX_Initialise())
         return IPXERR_SOCKET_ERROR;
 
-    // open UDP socket
-    SocketFd = ::socket(AF_INET, SOCK_DGRAM, 0);
-
-    if(SocketFd == -1)
+    Socket = hal_udp_open((uint16_t)PlanetWestwoodPortNumber);
+    if(!Socket)
         return IPXERR_SOCKET_ERROR;
 
-    // bind to port
-    struct sockaddr_in addr;
-	addr.sin_family = AF_INET;
-	addr.sin_port = htons(PlanetWestwoodPortNumber);
-	addr.sin_addr.s_addr = INADDR_ANY;
-
-	if(bind(SocketFd, (sockaddr *)&addr, sizeof(addr)) == -1) {
-		IPX_Close_Socket95(0);
-		return IPXERR_SOCKET_ERROR;
-	}
-
-    // setup for broadcast
-    int yes = 1;
-	setsockopt(SocketFd, SOL_SOCKET, SO_BROADCAST, (char *)&yes, sizeof(int));
-
+    LocalCount = hal_net_local_addresses(LocalAddresses, MAX_LOCAL_ADDRESSES);
     return 0;
 }
 
 void __stdcall IPX_Close_Socket95(int socket)
 {
-    if(SocketFd != -1) {
-        Socket_Unregister_Select(SocketFd);
-
-#ifdef _WIN32
-        closesocket(SocketFd);
-#else
-        close(SocketFd);
-#endif
-        SocketFd = -1;
+    if(Socket)
+    {
+        Network_Unregister_Poll(Receive_Packets, NULL);
+        hal_udp_close(Socket);
+        Socket = NULL;
     }
+    Discard_Buffers();
 }
 
 int __stdcall IPX_Get_Connection_Number95(void)

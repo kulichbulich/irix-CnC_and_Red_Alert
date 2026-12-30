@@ -146,7 +146,7 @@ extern GraphicBufferClass &	VisiblePage;
 /*
 **	Dynamic global variables (these change or are initialized at run time).
 */
-extern MissionControlClass		MissionControl[MISSION_COUNT];
+extern MissionControlTable		MissionControl;
 extern char const *				TutorialTextData;
 extern uint16_t					TutorialTextOffsets[225];
 extern Buffer *					TheaterBuffer;

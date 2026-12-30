@@ -56,6 +56,8 @@
 #include <time.h>			// for station ID computation
 
 #include "ex_string.h"
+#include "hal/endian.h"
+#include "hal/net.h"
 
 //#include "WolDebug.h"
 
@@ -1780,6 +1782,20 @@ unsigned long SessionClass::Compute_Unique_ID(void)
 		for (i = 0; i < strlen(path); i++) {
 			Add_CRC(&id, (uint32_t)path[i]);
 		}
+	}
+
+	//------------------------------------------------------------------------
+	// Add the network addresses. Machines that were installed the same way
+	// and started in the same second differ only in this.
+	//------------------------------------------------------------------------
+	if (hal_net_init()) {
+		uint8_t hosts[8][4];
+		int count = hal_net_local_addresses(hosts, 8);
+
+		for (i = 0; i < count; i++) {
+			Add_CRC(&id, hal_get_be32(hosts[i]));
+		}
+		hal_net_quit();
 	}
 
 	return (id);

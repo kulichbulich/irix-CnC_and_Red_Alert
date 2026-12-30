@@ -94,24 +94,20 @@ int Write_PCX_File(FileClass & file, GraphicBufferClass & pic, PaletteClass * pa
 	int	VP_Scan_Line;
 	char	* ptr;
 	RGB	* pal;
-	PCX_HEADER header = {
-		10,
-		5,
-		1,
-		8,
-		0,
-		0,
-		(short)(pic.Get_Width()-1),
-		(short)(pic.Get_Height()-1),
-		(short)(pic.Get_Width()),
-		(short)(pic.Get_Height()),
-		{0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},
-		0,
-		1,
-		(short)pic.Get_Width(),
-		1,
-		{0}
-	};
+	PCX_HEADER header;
+
+	memset(&header, 0, sizeof(header));
+	header.id = 10;
+	header.version = 5;
+	header.encoding = 1;
+	header.pixelsize = 8;
+	header.width = (short)(pic.Get_Width()-1);
+	header.height = (short)(pic.Get_Height()-1);
+	header.xres = (short)(pic.Get_Width());
+	header.yres = (short)(pic.Get_Height());
+	header.color_planes = 1;
+	header.byte_per_line = (short)pic.Get_Width();
+	header.palette_type = 1;
 
 	/*
 	**	Open the output file and write out the header information. If the file

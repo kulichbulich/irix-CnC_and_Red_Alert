@@ -162,7 +162,7 @@ Buffer & Buffer::operator = (Buffer const & buffer)
 {
 	if (buffer != this) {
 		if (IsAllocated) {
-			delete [] BufferPtr;
+			delete [] (char *)BufferPtr;
 		}
 		IsAllocated = false;
 		BufferPtr = buffer.BufferPtr;

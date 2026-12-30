@@ -38,6 +38,7 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "crc.h"
+#include "hal/endian.h"
 
 
 /***********************************************************************************************
@@ -110,10 +111,10 @@ int32_t CRCEngine::operator() (void const * buffer, int length)
 		**	Perform the fast 'bulk' processing by reading long word sized
 		**	data blocks.
 		*/
-		int32_t const * longptr = (int32_t const *)dataptr;
 		int longcount = bytes_left / sizeof(int32_t);		// Whole 'long' elements remaining.
 		while (longcount--) {
-			CRC = (CRC << 1 | CRC >> 31) + *longptr++;
+			CRC = (CRC << 1 | CRC >> 31) + hal_get_le32(dataptr);
+			dataptr += sizeof(int32_t);
 			bytes_left -= sizeof(int32_t);
 		}
 
@@ -121,7 +122,6 @@ int32_t CRCEngine::operator() (void const * buffer, int length)
 		**	If there are remainder bytes, then process these by adding them
 		**	to the staging buffer.
 		*/
-		dataptr = (char const *)longptr;
 		while (bytes_left) {
 			operator()(*dataptr);
 			dataptr++;

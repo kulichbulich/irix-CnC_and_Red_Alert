@@ -42,6 +42,7 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 
+#include	<string.h>
 #include "pkstraw.h"
 #include	"rndstraw.h"
 #include	"blwstraw.h"

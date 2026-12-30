@@ -213,6 +213,7 @@ long Load_Uncompress(FileClass &file, BuffType &uncomp_buff, BuffType &dest_buff
 	**	Read in the size of the file (supposedly).
 	*/
 	file.Read(&size, sizeof(size));
+	size = hal_le16(size);
 
 	/*
 	**	Read in the header block. This block contains the compression type

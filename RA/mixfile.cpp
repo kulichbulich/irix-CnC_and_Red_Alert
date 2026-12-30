@@ -125,7 +125,7 @@ MixFileClass<T>::~MixFileClass(void)
 		free((char *)Filename);
 	}
 	if (Data != NULL && IsAllocated) {
-		delete [] Data;
+		delete [] (char *)Data;
 		IsAllocated = false;
 	}
 	Data = NULL;
@@ -211,8 +211,9 @@ MixFileClass<T>::MixFileClass(char const * filename, PKey const * key) :
 	**	plain mixfile header.
 	*/
 	if (alternate.First == 0) {
-		IsDigest = ((alternate.Second & 0x01) != 0);
-		IsEncrypted = ((alternate.Second & 0x02) != 0);
+		int extensions = hal_le16(alternate.Second);
+		IsDigest = ((extensions & 0x01) != 0);
+		IsEncrypted = ((extensions & 0x02) != 0);
 
 		if (IsEncrypted) {
 			pstraw.Key(key);
@@ -226,8 +227,8 @@ MixFileClass<T>::MixFileClass(char const * filename, PKey const * key) :
 		straw->Get(((char*)&fileheader)+sizeof(alternate), sizeof(fileheader)-sizeof(alternate));
 	}
 
-	Count = fileheader.count;
-	DataSize = fileheader.size;
+	Count = (int16_t)hal_le16(fileheader.count);
+	DataSize = (int32_t)hal_le32(fileheader.size);
 //BGMono_Printf("Mixfileclass %s DataSize: %08x   \n",filename,DataSize);Get_Key();
 	/*
 	**	Load up the offset control array. If RAM is exhausted, then the mixfile is invalid.
@@ -235,6 +236,14 @@ MixFileClass<T>::MixFileClass(char const * filename, PKey const * key) :
 	HeaderBuffer = new SubBlock [Count];
 	if (HeaderBuffer == NULL) return;
 	straw->Get(HeaderBuffer, Count * sizeof(SubBlock));
+	if (HAL_BIG_ENDIAN) {
+		for (int index = 0; index < Count; index++) {
+			SubBlock & block = HeaderBuffer[index];
+			block.CRC = (int32_t)hal_le32(block.CRC);
+			block.Offset = (int32_t)hal_le32(block.Offset);
+			block.Size = (int32_t)hal_le32(block.Size);
+		}
+	}
 
 	/*
 	**	The start of the embedded mixfile data will be at the current file offset.
@@ -422,7 +431,7 @@ bool MixFileClass<T>::Cache(Buffer const * buffer)
 		*/
 		long actual = straw->Get(Data, DataSize);
 		if (actual != DataSize) {
-			delete [] Data;
+			delete [] (char *)Data;
 			Data = NULL;
 			file.Error(EIO);
 			return(false);
@@ -439,7 +448,7 @@ bool MixFileClass<T>::Cache(Buffer const * buffer)
 			sha.Result(digest2);
 			fstraw.Get(digest1, sizeof(digest1));
 			if (memcmp(digest1, digest2, sizeof(digest1)) != 0) {
-				delete [] Data;
+				delete [] (char *)Data;
 				Data = NULL;
 				return(false);
 			}
@@ -473,7 +482,7 @@ template<class T>
 void MixFileClass<T>::Free(void)
 {
 	if (Data != NULL && IsAllocated) {
-		delete [] Data;
+		delete [] (char *)Data;
 	}
 	Data = NULL;
 	IsAllocated = false;

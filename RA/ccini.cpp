@@ -1361,7 +1361,7 @@ long CCINIClass::Get_Buildings(char const * section, char const * entry, long de
 		while (token != NULL && *token != '\0') {
 			StructType building = BuildingTypeClass::From_Name(token);
 			if (building != STRUCT_NONE) {
-				pre |= (1L << building);
+				pre |= STRUCT_BIT(building);
 			}
 			token = strtok(NULL, ",");
 		}

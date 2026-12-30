@@ -39,25 +39,29 @@
 
 #include <stdint.h>
 
+#include "hal/endian.h"
+
+// An icon set (template) file starts with this header. It is used where the
+// file lies in memory, so the fields are little-endian and have no alignment.
 typedef struct {
-	short	Width;			// Width of icons (pixels).
-	short	Height;			// Height of icons (pixels).
-	short	Count;			// Number of (logical) icons in this set.
-	short	Allocated;		// Was this iconset allocated?
+	le_int16 Width;			// Width of icons (pixels).
+	le_int16 Height;			// Height of icons (pixels).
+	le_int16 Count;			// Number of (logical) icons in this set.
+	le_int16 Allocated;		// Was this iconset allocated?
 #ifndef TD
-	short MapWidth;		// Width of map (in icons).
-	short MapHeight;		// Height of map (in icons).
+	le_int16 MapWidth;		// Width of map (in icons).
+	le_int16 MapHeight;		// Height of map (in icons).
 #endif
-	int32_t	Size;				// Size of entire iconset memory block.
-	int32_t	Icons;			// Offset from buffer start to icon data.
+	le_int32 Size;				// Size of entire iconset memory block.
+	le_int32 Icons;			// Offset from buffer start to icon data.
 //	unsigned char * Icons;	// Offset from buffer start to icon data.
-	int32_t	Palettes;		// Offset from buffer start to palette data.
-	int32_t	Remaps;			// Offset from buffer start to remap index data.
-	int32_t	TransFlag;		// Offset for transparency flag table.
+	le_int32 Palettes;		// Offset from buffer start to palette data.
+	le_int32 Remaps;			// Offset from buffer start to remap index data.
+	le_int32 TransFlag;		// Offset for transparency flag table.
 #ifndef TD
-	int32_t	ColorMap;		// Offset for color control value table.
+	le_int32 ColorMap;		// Offset for color control value table.
 #endif
-	int32_t	Map;				// Icon map offset (if present).
+	le_int32 Map;				// Icon map offset (if present).
 //	unsigned char * Map;				// Icon map offset (if present).
 } IControl_Type;
 

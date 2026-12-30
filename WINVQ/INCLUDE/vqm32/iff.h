@@ -18,6 +18,8 @@
 
 #ifndef VQMIFF_H
 #define VQMIFF_H
+
+#include "hal/platform.h"
 /****************************************************************************
 *
 *         C O N F I D E N T I A L --- W E S T W O O D   S T U D I O S
@@ -109,11 +111,26 @@ typedef struct _IFFHandle {
 #define REVERSE_WORD(id) ((unsigned short)((((unsigned short)(id)<<8) \
 		&0x00FF00)|(((unsigned short)(id)>>8)&0x0FF)))
 
+/* The sizes of IFF chunks are big-endian numbers in the file. */
+#if HAL_BIG_ENDIAN
+#define BIG_ENDIAN_LONG(size) ((unsigned long)(size) & 0xFFFFFFFFUL)
+#else
+#define BIG_ENDIAN_LONG(size) REVERSE_LONG(size)
+#endif
+
 #define PADSIZE(size) (((size)+1)&(~1))
 
+/* The number that the four characters of an identifier give when they are
+ * read from the file as one 32 bit word.
+ */
 #ifndef MAKE_ID
+#if HAL_BIG_ENDIAN
+#define MAKE_ID(a,b,c,d) ((long)((long)(a)<<24)|((long)(b)<<16)| \
+		((long)(c)<<8)|(long)(d))
+#else
 #define MAKE_ID(a,b,c,d) ((long)((long)(d)<<24)|((long)(c)<<16)| \
 		((long)(b)<<8)|(long)(a))
+#endif
 #endif
 
 /* Universal IFF identifiers */

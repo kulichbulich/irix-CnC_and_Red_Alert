@@ -56,6 +56,14 @@
 #include "tcpip.h"
 #include "ccdde.h"
 
+#ifndef WOLAPI_INTEGRATION
+bool					Server;			//Is this player acting as client or server
+#endif
+
+#ifndef WINSOCK_IPX
+TcpipManagerClass	Winsock;			//There is no TCP/IP connection in this port, see tcpip.h
+#endif
+
 
 extern bool SpawnedFromWChat;
 

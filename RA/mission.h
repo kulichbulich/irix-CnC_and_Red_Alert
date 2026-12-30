@@ -198,5 +198,20 @@ class MissionControlClass
 		fixed AARate;
 };
 
+/*
+**	The control values of all missions. An object can be without a mission: MISSION_NONE (-1)
+**	has the default values. With a plain array, the memory in front of it was used.
+*/
+class MissionControlTable
+{
+	public:
+		MissionControlClass & operator [] (int mission) {
+			return(Control[(unsigned)mission < MISSION_COUNT ? mission : MISSION_COUNT]);
+		}
+
+	private:
+		MissionControlClass Control[MISSION_COUNT+1];
+};
+
 
 #endif

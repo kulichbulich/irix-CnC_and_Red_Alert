@@ -1,5 +1,7 @@
 #include <algorithm>
 
+#include "hal/endian.h"
+
 #include "font.h"
 
 int FontXSpacing;
@@ -76,8 +78,8 @@ void *Set_Font(void const *fontptr)
         **	Inform the system about the new font.
         */
 
-        FontWidthBlockPtr = (char*)fontptr + *(unsigned short *)((char*)fontptr + FONTWIDTHBLOCK);
-        blockptr  = (char*)fontptr + *(unsigned short *)((char*)fontptr + FONTINFOBLOCK);
+        FontWidthBlockPtr = (char*)fontptr + hal_get_le16((char*)fontptr + FONTWIDTHBLOCK);
+        blockptr  = (char*)fontptr + hal_get_le16((char*)fontptr + FONTINFOBLOCK);
         FontHeight = *(blockptr + FONTINFOMAXHEIGHT);
         FontWidth  = *(blockptr + FONTINFOMAXWIDTH);
     }

@@ -690,11 +690,13 @@ bool DriveClass::While_Moving(void)
 
 								Stop_Driver();
 								Per_Cell_Process(true);
+								if (!IsActive) return(false);
 								if (Start_Driver(c)) {
 									Set_Speed(oldspeed);
 									memmove(&Path[0], &Path[1], CONQUER_PATH_MAX-1);
 									Path[CONQUER_PATH_MAX-1] = FACING_NONE;
 								} else {
+									if (!IsActive) return(false);
 									Path[0] = FACING_NONE;
 									TrackNumber = -1;
 									actual = 0;
@@ -1186,6 +1188,7 @@ bool DriveClass::Start_Of_Move(void)
 		IsNewNavCom = false;
 		TrackIndex = 0;
 		if (!Start_Driver(dest)) {
+			if (!IsActive) return(false);		// It hit an exploding crate.
 			TrackNumber = -1;
 			Path[0] = FACING_NONE;
 			Set_Speed(0);
@@ -1236,6 +1239,7 @@ void DriveClass::AI(void)
 		if (!IsActive) return;
 		if (TrackNumber == -1 && (Target_Legal(NavCom) || Path[0] != FACING_NONE)) {
 			Start_Of_Move();
+			if (!IsActive) return;
 			While_Moving();
 			if (!IsActive) return;
 		}
@@ -1264,6 +1268,7 @@ void DriveClass::AI(void)
 			if (Mission != MISSION_GUARD || NavCom != TARGET_NONE) {
 				if (Target_Legal(NavCom) || Path[0] != FACING_NONE) {
 					Start_Of_Move();
+					if (!IsActive) return;
 					While_Moving();
 					if (!IsActive) return;
 				} else {

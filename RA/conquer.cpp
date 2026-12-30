@@ -2144,6 +2144,7 @@ void Reallocate_Big_Shape_Buffer(void);
 #endif	//WIN32
 
 
+
 bool Main_Loop()
 {
 	KeyNumType	input;					// Player input.
@@ -2772,6 +2773,10 @@ int Load_Interpolated_Palettes(char const * filename, bool add)
 
 		file.Open(READ);
 		file.Read(&num_palettes , 4);
+		num_palettes = (int)hal_le32((uint32_t)num_palettes);
+		if (num_palettes < 0 || num_palettes > (int)ARRAY_SIZE(InterpolatedPalettes) - start_palette) {
+			num_palettes = 0;		// damaged file
+		}
 
 		for (i=0; i < num_palettes; i++) {
 			InterpolatedPalettes[i+start_palette] = (unsigned char *)malloc (65536);
@@ -3761,11 +3766,14 @@ long VQ_Call_Back(unsigned char *, long )
 		Keyboard->Clear();
 	}
 	Check_VQ_Palette_Set();
+	// The player has had the address of the pixels since before the first frame.
 #ifdef LORES
+	HidPage.Mark_Drawn(0, 0, HidPage.Get_Width(), HidPage.Get_Height());
 	if(!IsVQ640) // we can't scale down
 		HidPage.Blit(SeenBuff);
 #elif defined(MOVIE640)
 	if(IsVQ640) {
+		VQ640.Mark_All();
 		VQ640.Blit(SeenBuff);
 	} else {
 		Interpolate_2X_Scale(&SysMemPage, &SeenBuff, NULL);

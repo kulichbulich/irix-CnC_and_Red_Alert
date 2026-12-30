@@ -1240,6 +1240,9 @@ void InfantryClass::AI(void)
 	**	Handle the completion of the animation sequence.
 	*/
 	Doing_AI();
+	if (!IsActive) {
+		return;		// the end of a death animation deletes the object
+	}
 
 	/*
 	**	Perform movement operations at this time.

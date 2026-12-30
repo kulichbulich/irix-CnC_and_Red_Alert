@@ -872,6 +872,13 @@ typedef enum StructType {
 #define	STRUCTF_TANKER				(1L << STRUCT_TANKER)
 #define	STRUCTF_MISSION			(1L << STRUCT_MISSION)
 
+/*
+**	Only the types above have a bit of their own. All others share the last one, so that
+**	a house that owns any of them does not count as a house without buildings. A shift
+**	by the type itself gives another result on every machine.
+*/
+#define	STRUCT_BIT(type)			(1UL << ((unsigned)(type) < STRUCT_V01 ? (type) : 31))
+
 
 /**********************************************************************
 **	The overlays are enumerated here. An overlay functions similarly to

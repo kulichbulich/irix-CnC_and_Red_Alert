@@ -151,6 +151,53 @@ extern "C"{
 #define OPEN_CAPTIONS (1<<2)
 #define OPEN_EVA      (1<<3)
 extern int VQAMovieDone;
+
+/* The numbers in the file are little-endian, apart from the sizes of chunks. */
+static unsigned short Little_Short(unsigned short value)
+{
+#if HAL_BIG_ENDIAN
+	return ((unsigned short)(value << 8 | value >> 8));
+#else
+	return (value);
+#endif
+}
+
+static void Header_To_Native(VQAHeader *header)
+{
+	header->Version = Little_Short(header->Version);
+	header->Flags = Little_Short(header->Flags);
+	header->Frames = Little_Short(header->Frames);
+	header->ImageWidth = Little_Short(header->ImageWidth);
+	header->ImageHeight = Little_Short(header->ImageHeight);
+	header->Num1Colors = Little_Short(header->Num1Colors);
+	header->CBentries = Little_Short(header->CBentries);
+	header->Xpos = Little_Short(header->Xpos);
+	header->Ypos = Little_Short(header->Ypos);
+	header->MaxFramesize = Little_Short(header->MaxFramesize);
+	header->SampleRate = Little_Short(header->SampleRate);
+	header->AltSampleRate = Little_Short(header->AltSampleRate);
+}
+
+/* 16 bit samples in a buffer that was read from the file. */
+static void Samples_To_Native(unsigned char *buffer, unsigned long bytes, int bits)
+{
+#if HAL_BIG_ENDIAN
+	unsigned long i;
+
+	if (bits == 16) {
+		for (i = 0; i + 1 < bytes; i += 2) {
+			unsigned char low = buffer[i];
+			buffer[i] = buffer[i + 1];
+			buffer[i + 1] = low;
+		}
+	}
+#else
+	(void)buffer;
+	(void)bytes;
+	(void)bits;
+#endif
+}
+
 long VQA_Open(VQAHandle *vqa, char const *filename, VQAConfig *config)
 {
 	VQAHandleP  *vqap;
@@ -226,7 +273,7 @@ long VQA_Open(VQAHandle *vqa, char const *filename, VQAConfig *config)
 			return (VQAERR_READ);
 		}
 
-		chunk.size = REVERSE_LONG(chunk.size);
+		chunk.size = BIG_ENDIAN_LONG(chunk.size);
 
 		switch (chunk.id) {
 
@@ -244,6 +291,7 @@ long VQA_Open(VQAHandle *vqa, char const *filename, VQAConfig *config)
 					VQA_Close(vqa);
 					return (VQAERR_READ);
 				}
+				Header_To_Native(header);
 
 				/*-------------------------------------------------------------------
 				 * SETUP THE CONFIGURATION FROM THE HEADER.
@@ -312,6 +360,7 @@ long VQA_Open(VQAHandle *vqa, char const *filename, VQAConfig *config)
 						VQA_Close(vqa);
 						return (VQAERR_READ);
 					}
+					size = (short)Little_Short((unsigned short)size);
 
 					/* Allocate buffer for captions. */
 					i = size + 50;
@@ -363,6 +412,7 @@ long VQA_Open(VQAHandle *vqa, char const *filename, VQAConfig *config)
 						VQA_Close(vqa);
 						return (VQAERR_READ);
 					}
+					size = (short)Little_Short((unsigned short)size);
 
 					/* Allocate buffer for captions. */
 					i = size + 50;
@@ -524,7 +574,7 @@ long VQA_Open(VQAHandle *vqa, char const *filename, VQAConfig *config)
 	}
 
 	/* Turn off audio if the HMI DigiHandle is invalid. */
-#if (!VQADIRECT_SOUND) && !VQASDL_SOUND
+#if (!VQADIRECT_SOUND) && !VQAHAL_SOUND
 	if (config->DigiHandle == -1) {
 		config->OptionFlags &= ~VQAOPTF_AUDIO;
 	}
@@ -698,7 +748,7 @@ long VQA_LoadFrame(VQAHandle *vqa)
 	curframe = loader->CurFrame;
 	chunk = &loader->CurChunkHdr;
 
-	iffsize = REVERSE_LONG(chunk->size);
+	iffsize = BIG_ENDIAN_LONG(chunk->size);
 
 	/* We have reached the end of the file if we loaded all the frames. */
 	if (loader->CurFrameNum >= vqap->Header.Frames) {
@@ -747,7 +797,7 @@ long VQA_LoadFrame(VQAHandle *vqa)
 				return (VQAERR_EOF);
 			}
 
-			iffsize = REVERSE_LONG(chunk->size);
+			iffsize = BIG_ENDIAN_LONG(chunk->size);
 			loader->FrameSize += iffsize;
 		}
 
@@ -1633,7 +1683,7 @@ static VQAData *AllocBuffers(VQAHeader *header, VQAConfig *config)
 	/*-------------------------------------------------------------------------
 	 * ALLOCATE THE FRAME INFORMATION TABLE IF REQUESTED.
 	 *-----------------------------------------------------------------------*/
-	vqa->Foff = (long *)malloc(header->Frames * sizeof(long));
+	vqa->Foff = (uint32_t *)malloc(header->Frames * sizeof(uint32_t));
 
 	if (vqa->Foff == NULL) {
 		FreeBuffers(vqa, config, header);
@@ -1642,14 +1692,14 @@ static VQAData *AllocBuffers(VQAHeader *header, VQAConfig *config)
 
 	/* Lock to prevent page swapping. */
 #if (!VQADIRECT_SOUND)
-	DPMI_Lock(vqa->Foff, header->Frames * sizeof(long));
+	DPMI_Lock(vqa->Foff, header->Frames * sizeof(uint32_t));
 #else	//!VQADIRECT_SOUND
 	/* Make sure the allocated memory is paged in */
-	Force_VM_Page_In(vqa->Foff, header->Frames * sizeof(long));
+	Force_VM_Page_In(vqa->Foff, header->Frames * sizeof(uint32_t));
 #endif	//(!VQADIRECT_SOUND)
 
 	/* Keep a running total of memory usage. */
-	vqa->MemUsed += (header->Frames * sizeof(long));
+	vqa->MemUsed += (header->Frames * sizeof(uint32_t));
 
 	return (vqa);
 }
@@ -1691,7 +1741,7 @@ static void FreeBuffers(VQAData *vqa, VQAConfig *config, VQAHeader *header)
 	 *-----------------------------------------------------------------------*/
 	if (vqa->Foff) {
 #if (!VQADIRECT_SOUND)
-		DPMI_Unlock(vqa->Foff, header->Frames * sizeof(long));
+		DPMI_Unlock(vqa->Foff, header->Frames * sizeof(uint32_t));
 #endif	//(!VQADIRECT_SOUND)
 		free(vqa->Foff);
 	}
@@ -1880,7 +1930,7 @@ static long Load_VQF(VQAHandleP *vqap, unsigned long frame_iffsize)
 			return (VQAERR_EOF);
 		}
 
-		iffsize = REVERSE_LONG(chunk->size);
+		iffsize = BIG_ENDIAN_LONG(chunk->size);
 		bytes_loaded += 8;
 		bytes_loaded += PADSIZE(iffsize);
 
@@ -2025,6 +2075,12 @@ static long Load_FINF(VQAHandleP *vqap, unsigned long iffsize)
 
 			return (VQAERR_READ);
 		}
+		#if HAL_BIG_ENDIAN
+		for (unsigned long i = 0; i < iffsize / sizeof(uint32_t); i++) {
+			uint32_t entry = vqabuf->Foff[i];
+			vqabuf->Foff[i] = entry << 24 | (entry & 0xFF00) << 8 | (entry >> 8 & 0xFF00) | entry >> 24;
+		}
+		#endif
 	} else {
 		if (vqap->IOHandler((VQAHandle *)vqap, VQACMD_SEEK, (void *)SEEK_CUR,
 				PADSIZE(iffsize))) {
@@ -2591,6 +2647,7 @@ static long Load_SND0(VQAHandleP *vqap, unsigned long iffsize)
 
 			return (VQAERR_READ);
 		}
+		Samples_To_Native((unsigned char *)audio->Buffer, iffsize, audio->BitsPerSample);
 
 		audio->AudBufPos += iffsize;
 
@@ -2608,6 +2665,7 @@ static long Load_SND0(VQAHandleP *vqap, unsigned long iffsize)
 
 			return (VQAERR_READ);
 		}
+		Samples_To_Native((unsigned char *)audio->TempBuf, iffsize, audio->BitsPerSample);
 	}
 
 	/* Set the TempBufLen */
@@ -2685,6 +2743,9 @@ static long Load_SND1(VQAHandleP *vqap, unsigned long iffsize)
 		return (VQAERR_READ);
 	}
 
+	zap.UnCompSize = Little_Short(zap.UnCompSize);
+	zap.CompSize = Little_Short(zap.CompSize);
+
 	/* Adjust chunk size */
 	padsize -= sizeof(ZAPHeader);
 
@@ -2710,7 +2771,7 @@ static long Load_SND1(VQAHandleP *vqap, unsigned long iffsize)
 			}
 
 			/* Uncompress the audio frame. */
-			AudioUnzap(loadbuf, audio->Buffer, zap.UnCompSize);
+			AudioUnzap(loadbuf, zap.CompSize, audio->Buffer, zap.UnCompSize);
 		}
 
 		/* Set buffer positions & flags */
@@ -2742,7 +2803,7 @@ static long Load_SND1(VQAHandleP *vqap, unsigned long iffsize)
 		}
 
 		/* Uncompress the audio frame. */
-		AudioUnzap(loadbuf, audio->TempBuf, zap.UnCompSize);
+		AudioUnzap(loadbuf, zap.CompSize, audio->TempBuf, zap.UnCompSize);
 	}
 
 	/* Set the TempBufLen */

@@ -46,7 +46,6 @@
 #ifdef _WIN32
 #include <io.h>				// for unlink
 #else
-#include <unistd.h>
 #endif
 
 /***********************************************************************************************
@@ -486,7 +485,7 @@ int LoadOptionsClass::Process(void)
 				game_num = Files[game_idx]->Num;
 				if (WWMessageBox().Process(TXT_DELETE_FILE_QUERY, TXT_YES, TXT_NO)==0) {
 					sprintf(fname, "SAVEGAME.%03d", game_num);
-					unlink(fname);
+					IO_Delete_File(fname);
 					Clear_List(&listbtn);
 					Fill_List(&listbtn);
 					if (listbtn.Count() == 0) {
@@ -638,6 +637,7 @@ void LoadOptionsClass::Fill_List(ListClass * list)
 		fdata = new FileEntryClass;
 		strcpy(fdata->Descr, Text_String(TXT_EMPTY_SLOT));
 		fdata->DateTime = 0xffffffff;	// will always be first
+		fdata->Num = -1;					// no number yet; it was left uninitialised
 		Files.Add(fdata);
 	}
 
@@ -723,7 +723,7 @@ void LoadOptionsClass::Fill_List(ListClass * list)
 	/*
 	** Now sort the list in order of Date/Time (newest first, oldest last)
 	*/
-	qsort((void *)(&Files[0]), Files.Count(), sizeof(class FileEntryClass *), LoadOptionsClass::Compare);
+	if (Files.Count() > 1) qsort((void *)(&Files[0]), Files.Count(), sizeof(class FileEntryClass *), LoadOptionsClass::Compare);
 
 	/*
 	** Now add every file's name to the list box

@@ -82,8 +82,7 @@ int Sim_Random(void)
 		0x56, 0x11, 0x71, 0x6a,
 	};
 
-	((unsigned char&)SimRandIndex)++;
-//	SimRandIndex &= 0xff;
+	SimRandIndex = (SimRandIndex + 1) & 0xff;
 	return(_randvals[SimRandIndex]);
 }
 

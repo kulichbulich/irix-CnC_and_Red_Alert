@@ -43,8 +43,37 @@
  *   PKey::PKey -- Construct a key using encoded strings.                                      *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
+#include	<string.h>
 #include	"pk.h"
 #include	"rndstraw.h"
+#include	"hal/platform.h"
+
+
+/*
+**	A block of plain or encrypted data is a number with its least significant
+**	byte first. That is how an x86 keeps the digits of a number in memory; a
+**	big-endian machine has the bytes of every 32 bit digit in the other order.
+*/
+static void Block_To_Number(BigInt & number, void const * block, int length)
+{
+	unsigned char * bytes = (unsigned char *)(digit *)number;
+	unsigned char const * source = (unsigned char const *)block;
+
+	for (int index = 0; index < length; index++) {
+		bytes[index ^ (HAL_BIG_ENDIAN ? 3 : 0)] = source[index];
+	}
+}
+
+
+static void Number_To_Block(void * block, BigInt const & number, int length)
+{
+	unsigned char const * bytes = (unsigned char const *)(digit const *)number;
+	unsigned char * dest = (unsigned char *)block;
+
+	for (int index = 0; index < length; index++) {
+		dest[index] = bytes[index ^ (HAL_BIG_ENDIAN ? 3 : 0)];
+	}
+}
 
 
 /***********************************************************************************************
@@ -289,13 +318,13 @@ int PKey::Encrypt(void const * source, int slen, void * dest) const
 		**	Perform the encryption of the block.
 		*/
 		BigInt temp = 0;
-		memmove(&temp, source, Plain_Block_Size());
+		Block_To_Number(temp, source, Plain_Block_Size());
 		temp = temp.exp_b_mod_c(Exponent, Modulus);
 
 		/*
 		**	Move the cypher block to the destination.
 		*/
-		memmove(dest, &temp, Crypt_Block_Size());
+		Number_To_Block(dest, temp, Crypt_Block_Size());
 		slen -= Plain_Block_Size();
 		source = (char *)source + Plain_Block_Size();
 		dest = (char *)dest + Crypt_Block_Size();
@@ -341,13 +370,13 @@ int PKey::Decrypt(void const * source, int slen, void * dest) const
 		**	Perform the encryption.
 		*/
 		temp = 0;
-		memmove(&temp, source, Crypt_Block_Size());
+		Block_To_Number(temp, source, Crypt_Block_Size());
 		temp = temp.exp_b_mod_c(Exponent, Modulus);
 
 		/*
 		**	Move the cypher block to the destination.
 		*/
-		memmove(dest, &temp, Plain_Block_Size());
+		Number_To_Block(dest, temp, Plain_Block_Size());
 		slen -= Crypt_Block_Size();
 		source = (char *)source + Crypt_Block_Size();
 		dest = (char *)dest + Plain_Block_Size();

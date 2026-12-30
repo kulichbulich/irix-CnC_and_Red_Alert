@@ -51,6 +51,7 @@
 #include	<dos.h>
 #endif
 #include  "ccdde.h"
+#include "hal/video.h"
 
 #ifndef PORTABLE
 static HANDLE			hCCLibrary;
@@ -62,7 +63,7 @@ static HANDLE			hCCLibrary;
 static void Play_Intro(bool for_real = false);
 
 extern "C" {
-extern long RandNumb;
+extern uint32_t RandNumb;
 }
 
 extern int SimRandIndex;
@@ -213,6 +214,14 @@ bool Init_Game(int , char *[])
 	RequiredCD = temp;
 
 #endif
+	if (!MixFileClass::Retrieve(FONT8)) {
+		hal_show_error("Command & Conquer", "The game data was not found.\n\n"
+			"Copy the .MIX files of the original game (CCLOCAL.MIX, UPDATE.MIX,\n"
+			"UPDATEC.MIX, CONQUER.MIX, ...) to the directory of this program,\n"
+			"or start it with -CD<directory>.");
+		exit(EXIT_FAILURE);
+	}
+
 	CCDebugString ("C&C95 - About to load fonts\n");
 	CCFileClass f("12GREEN.FNT");
 	Green12FontPtr = Load_Alloc_Data(f);
@@ -1969,9 +1978,6 @@ void Anim_Init(void)
 	//AnimControl.AudioRate = 22050;
 //	if (NewConfig.Speed) AnimControl.AudioRate = 11025;
 #ifdef PORTABLE
-	AnimControl.AudioDeviceID = Get_Audio_Device();
-	AnimControl.AudioCallback = Get_Audio_Callback_Ptr();
-	AnimControl.AudioSpec = Get_Audio_Spec();
 #else
 	AnimControl.SoundObject = SoundObject;	//Get_Sound_Object();
 	AnimControl.PrimaryBufferPtr = PrimaryBufferPtr;	//Get_Primart_Buffer();
@@ -2027,6 +2033,27 @@ bool Parse_Command_Line(int argc, char *argv[])
 	for (int index = 1; index < argc; index++) {
 		char * string;		// Pointer to argument.
 		long code = 0;
+
+#ifdef PORTABLE
+		/*
+		**	The case of a path matters on most systems.
+		*/
+		if (strnicmp(argv[index], "-CD", 3) == 0) {
+			CCFileClass::Set_Search_Drives(&argv[index][3]);
+			continue;
+		}
+
+		/*
+		**	Enlarge the window.
+		*/
+		if (strnicmp(argv[index], "-SCALE", 6) == 0) {
+			if (!Set_Window_Scale(&argv[index][6])) {
+				fprintf(stderr, "%s: use -SCALE2, -SCALE4, -SCALE8 or -SCALE16\n", argv[index]);
+				return(false);
+			}
+			continue;
+		}
+#endif
 
 		string = strupr(argv[index]);
 
@@ -2108,6 +2135,9 @@ bool Parse_Command_Line(int argc, char *argv[])
 						"\r\n");
 	#endif
 	#endif
+#ifdef PORTABLE
+			puts("  -SCALE<n> = Make the window 2, 4, 8 or 16 times larger.\r\n");
+#endif
 			return(false);
 		}
 
@@ -2375,7 +2405,7 @@ bool Parse_Command_Line(int argc, char *argv[])
 		**	Specify the random number seed (for debugging)
 		*/
 		if (strstr(string, "-SEED")) {
-			CustomSeed = (unsigned short)(atoi(string + strlen("SEED")));
+			CustomSeed = (unsigned short)(atoi(string + strlen("-SEED")));
 			continue;
 		}
 #endif

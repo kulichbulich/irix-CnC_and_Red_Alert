@@ -2482,7 +2482,10 @@ CELL DisplayClass::Calculated_Cell(SourceType dir, HousesType house)
 			**	by the current tactical map position.
 			*/
 			case SOURCE_VISIBLE:
-				cell = XY_Cell(Coord_XCell(TacticalCoord)+Random_Pick(0, Lepton_To_Cell(TacLeptonWidth)-1), Coord_YCell(TacticalCoord)+Random_Pick(0, Lepton_To_Cell(TacLeptonHeight)-1));
+				{
+					int ycell = Coord_YCell(TacticalCoord)+Random_Pick(0, Lepton_To_Cell(TacLeptonHeight)-1);	// first, whatever order the compiler picks for arguments
+					cell = XY_Cell(Coord_XCell(TacticalCoord)+Random_Pick(0, Lepton_To_Cell(TacLeptonWidth)-1), ycell);
+				}
 				if (house == PlayerPtr->Class->House && !In_Radar(cell)) {
 					cell = 0;
 				}
@@ -3226,7 +3229,11 @@ void DisplayClass::Mouse_Left_Release(CELL cell, int x, int y, ObjectClass * obj
 		**	Try to place the pending object onto the map.
 		*/
 		if (ProximityCheck) {
-			OutList.Add(EventClass(EventClass::PLACE, PendingObjectPtr->What_Am_I(), cell + ZoneOffset));
+			/*
+			**	The sum is an int. Without the cast the constructor for an object ID is
+			**	used, and the cell is then only found on little-endian machines.
+			*/
+			OutList.Add(EventClass(EventClass::PLACE, PendingObjectPtr->What_Am_I(), (CELL)(cell + ZoneOffset)));
 		} else {
 			Speak(VOX_DEPLOY);
 		}

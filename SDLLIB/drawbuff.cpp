@@ -7,6 +7,9 @@
 #include "gbuffer.h"
 #include "misc.h"
 
+#include "hal/endian.h"
+#include "hal/video.h"
+
 void *MainWindow;
 
 GraphicViewPortClass *LogicPage;
@@ -28,9 +31,10 @@ void Buffer_Put_Pixel(void *thisptr, int x, int y, unsigned char color)
         return;
 
     int dst_area = vp_dst->Get_XAdd() + vp_dst->Get_Width() + vp_dst->Get_Pitch();
-    auto dst_offset = vp_dst->Get_Offset() + x + y * dst_area;
+    auto dst_offset = vp_dst->Get_Pixels() + x + y * dst_area;
 
     *dst_offset = color;
+    vp_dst->Mark_Drawn(x, y, x + 1, y + 1);
 }
 
 int	Buffer_Get_Pixel(void * thisptr, int x, int y)
@@ -41,7 +45,7 @@ int	Buffer_Get_Pixel(void * thisptr, int x, int y)
         return 0;
 
     int dst_area = vp_dst->Get_XAdd() + vp_dst->Get_Width() + vp_dst->Get_Pitch();
-    auto dst_offset = vp_dst->Get_Offset() + x + y * dst_area;
+    auto dst_offset = vp_dst->Get_Pixels() + x + y * dst_area;
 
     return *dst_offset;
 }
@@ -54,10 +58,12 @@ void Buffer_Clear(void *thisptr, unsigned char color)
     int sy = 0;
 
     int dst_area = vp_dst->Get_XAdd() + vp_dst->Get_Width() + vp_dst->Get_Pitch();
-    auto dst_offset = vp_dst->Get_Offset();
+    auto dst_offset = vp_dst->Get_Pixels();
 
     int pixel_count = vp_dst->Get_Width();
     int line_count = vp_dst->Get_Height();
+
+    vp_dst->Mark_Drawn(0, 0, pixel_count, line_count);
 
     // fill lines
     do
@@ -100,7 +106,7 @@ long Buffer_To_Buffer(void *thisptr, int x_pixel, int y_pixel, int pixel_width, 
             src_x1 = vp_src->Get_Width();
         if(code0 & 0b0010)
         {
-            dst_y0 -= src_x0;
+            dst_y0 -= src_y0;
             src_y0 = 0;
         }
         if(code1 & 0b0001)
@@ -108,7 +114,7 @@ long Buffer_To_Buffer(void *thisptr, int x_pixel, int y_pixel, int pixel_width, 
     }
 
     int src_area = vp_src->Get_XAdd() + vp_src->Get_Width() + vp_src->Get_Pitch();
-    auto src_offset = vp_src->Get_Offset() + src_x0 + src_y0 * src_area;
+    auto src_offset = vp_src->Get_Pixels() + src_x0 + src_y0 * src_area;
 
     auto dst_offset = (uint8_t *)buff + dst_x0 + dst_y0 * pixel_width;
 
@@ -165,7 +171,7 @@ long Buffer_To_Page(int dx_pixel, int dy_pixel, int pixel_width, int pixel_heigh
             dst_x1 = vp_dst->Get_Width();
         if(code0 & 0b0010)
         {
-            src_y0 -= dst_x0;
+            src_y0 -= dst_y0;
             dst_y0 = 0;
         }
         if(code1 & 0b0001)
@@ -175,7 +181,7 @@ long Buffer_To_Page(int dx_pixel, int dy_pixel, int pixel_width, int pixel_heigh
     auto src_offset = (uint8_t *)Buffer + src_x0 + src_y0 * pixel_width;
 
     int dst_area = vp_dst->Get_XAdd() + vp_dst->Get_Width() + vp_dst->Get_Pitch();
-    auto dst_offset = vp_dst->Get_Offset() + dst_x0 + dst_y0 * dst_area;
+    auto dst_offset = vp_dst->Get_Pixels() + dst_x0 + dst_y0 * dst_area;
 
     if(dst_x1 <= dst_x0 || dst_y1 <= dst_y0)
         return true;
@@ -185,6 +191,8 @@ long Buffer_To_Page(int dx_pixel, int dy_pixel, int pixel_width, int pixel_heigh
 
     int pixel_count = dst_x1 - dst_x0;
     int line_count = dst_y1 - dst_y0;
+
+    vp_dst->Mark_Drawn(dst_x0, dst_y0, dst_x1, dst_y1);
 
     // copy lines
     do
@@ -196,6 +204,13 @@ long Buffer_To_Page(int dx_pixel, int dy_pixel, int pixel_width, int pixel_heigh
     while(--line_count);
 
     return 0;
+}
+
+static bool Is_Whole_Buffer(GraphicViewPortClass *view)
+{
+    GraphicBufferClass *buffer = view->Get_Graphic_Buffer();
+
+    return buffer && view->Get_Width() == buffer->Get_Width() && view->Get_Height() == buffer->Get_Height();
 }
 
 bool Linear_Blit_To_Linear(void *thisptr, void * dest, int x_pixel, int y_pixel, int dx_pixel,
@@ -255,27 +270,27 @@ bool Linear_Blit_To_Linear(void *thisptr, void * dest, int x_pixel, int y_pixel,
         }
         if(code1 & 0b0100)
         {
-            src_x1 = (dst_x1 - vp_dst->Get_Width());
+            src_x1 -= dst_x1 - vp_dst->Get_Width();
             dst_x1 = vp_dst->Get_Width();
         }
         if(code0 & 0b0010)
         {
-            src_y0 -= dst_x0;
+            src_y0 -= dst_y0;
             dst_y0 = 0;
         }
         if(code1 & 0b0001)
         {
-            src_y1 = (dst_x1 - vp_dst->Get_Height());
+            src_y1 -= dst_y1 - vp_dst->Get_Height();
             dst_y1 = vp_dst->Get_Height();
         }
     }
 
     int src_area = vp_src->Get_XAdd() + vp_src->Get_Width() + vp_src->Get_Pitch();
-    auto src_offset = vp_src->Get_Offset() + src_x0 + src_y0 * src_area;
+    auto src_offset = vp_src->Get_Pixels() + src_x0 + src_y0 * src_area;
     int src_adjust_width = src_area + src_x0 - src_x1;
 
     int dst_area = vp_dst->Get_XAdd() + vp_dst->Get_Width() + vp_dst->Get_Pitch();
-    auto dst_offset = vp_dst->Get_Offset() + dst_x0 + dst_y0 * dst_area;
+    auto dst_offset = vp_dst->Get_Pixels() + dst_x0 + dst_y0 * dst_area;
     int dst_adjust_width = dst_area + dst_x0 - dst_x1;
 
     if(dst_x1 <= dst_x0 || dst_y1 <= dst_y0)
@@ -286,6 +301,14 @@ bool Linear_Blit_To_Linear(void *thisptr, void * dest, int x_pixel, int y_pixel,
 
     int pixel_count = src_x1 - src_x0;
     int line_count = src_y1 - src_y0;
+
+    // the game does this for every frame
+    if(!trans && vp_dst->Get_IsDirectDraw() && Is_Whole_Buffer(vp_src) && Is_Whole_Buffer(vp_dst)
+        && pixel_count == vp_dst->Get_Width() && line_count == vp_dst->Get_Height()
+        && vp_src->Get_Graphic_Buffer()->Copy_To_Window(*vp_dst->Get_Graphic_Buffer()))
+        return true;
+
+    vp_dst->Mark_Drawn(dst_x0, dst_y0, dst_x1, dst_y1);
 
     if(src_offset < dst_offset)
     {
@@ -355,8 +378,10 @@ bool Linear_Blit_To_Linear(void *thisptr, void * dest, int x_pixel, int y_pixel,
     return true;
 }
 
-bool Linear_Scale_To_Linear(void *thisptr, void *dest, int src_x, int src_y, int dst_x, int dst_y, int src_w, int src_h, int dst_w, int dst_h, bool trans, char *remap)
+bool Linear_Scale_To_Linear(void *thisptr, void *dest, int src_x, int src_y, int dst_x, int dst_y, int src_w, int src_h, int dst_w, int dst_h, bool trans, char *remap_table)
 {
+    auto remap = (uint8_t const *)remap_table;
+
     // Check for scale error when to or from size 0,0
     if(dst_w == 0 || dst_h == 0 || src_w == 0 || src_h == 0)
         return true;
@@ -430,7 +455,7 @@ bool Linear_Scale_To_Linear(void *thisptr, void *dest, int src_x, int src_y, int
         }
         if(code0 & 0b0010)
         {
-            src_y0 -= dst_x0;
+            dst_y0 = 0;
             src_y0 = src_y + (dst_y0 - dst_y) * src_h / dst_h;
         }
         if(code1 & 0b0001)
@@ -442,10 +467,10 @@ bool Linear_Scale_To_Linear(void *thisptr, void *dest, int src_x, int src_y, int
 
     // do scale
     int src_win_width = vp_src->Get_XAdd() + vp_src->Get_Width() + vp_src->Get_Pitch();
-    auto src_offset = vp_src->Get_Offset() + src_x0 + src_y0 * src_win_width;
+    auto src_offset = vp_src->Get_Pixels() + src_x0 + src_y0 * src_win_width;
 
     int dst_win_width = vp_dst->Get_XAdd() + vp_dst->Get_Width() + vp_dst->Get_Pitch();
-    auto dst_offset = vp_dst->Get_Offset() + dst_x0 + dst_y0 * dst_win_width;
+    auto dst_offset = vp_dst->Get_Pixels() + dst_x0 + dst_y0 * dst_win_width;
 
     int dy_intr = src_h / dst_h * src_win_width;
     int dy_frac = src_h % dst_h;
@@ -458,6 +483,8 @@ bool Linear_Scale_To_Linear(void *thisptr, void *dest, int src_x, int src_y, int
 
     int counter_y = dst_y1 - dst_y0;
     int pixel_count = dst_x1 - dst_x0;
+
+    vp_dst->Mark_Drawn(dst_x0, dst_y0, dst_x1, dst_y1);
 
     if(trans && remap)
     {
@@ -532,7 +559,7 @@ bool Linear_Scale_To_Linear(void *thisptr, void *dest, int src_x, int src_y, int
             auto out = dst_offset;
             do
             {
-                *out++ = remap[src_offset[x >> 16]];
+                *out = remap[src_offset[x >> 16]];
 
                 x += dx_frac;
                 out++;
@@ -561,7 +588,7 @@ bool Linear_Scale_To_Linear(void *thisptr, void *dest, int src_x, int src_y, int
             auto out = dst_offset;
             do
             {
-                *out++ = src_offset[x >> 16];
+                *out = src_offset[x >> 16];
 
                 x += dx_frac;
                 out++;
@@ -597,20 +624,15 @@ long Buffer_Print(void *thisptr, const char *str, int x, int y, int fcolor, int 
     int vpheight = vp_dst->Get_Height();
     int vpwidth = vp_dst->Get_Width();
     int bufferwidth = vpwidth + vp_dst->Get_XAdd() + vp_dst->Get_Pitch();
-    auto curline = vp_dst->Get_Offset() + bufferwidth * y;
+    auto curline = vp_dst->Get_Pixels() + bufferwidth * y;
 
     if (!FontPtr)
         return 0;
 
-    uint16_t infoblock_off = *((uint16_t *)(font + FONTINFOBLOCK));
-    uint16_t offsetblock_off = *((uint16_t *)(font + FONTOFFSETBLOCK));
-    uint16_t widthblock_off = *((uint16_t *)(font + FONTWIDTHBLOCK));
-    uint16_t heightblock_off = *((uint16_t *)(font + FONTHEIGHTBLOCK));
-
-    uint8_t *infoblock = font + infoblock_off;
-    uint16_t *offsetblock = (uint16_t *)(font + offsetblock_off);
-    uint8_t *widthblock = font + widthblock_off;
-    uint16_t *heightblock = (uint16_t *)(font + heightblock_off);
+    uint8_t *infoblock = font + hal_get_le16(font + FONTINFOBLOCK);
+    uint8_t *offsetblock = font + hal_get_le16(font + FONTOFFSETBLOCK);
+    uint8_t *widthblock = font + hal_get_le16(font + FONTWIDTHBLOCK);
+    uint8_t *heightblock = font + hal_get_le16(font + FONTHEIGHTBLOCK);
 
     uint8_t maxheight = infoblock[FONTINFOMAXHEIGHT];
     y = maxheight + y;
@@ -628,7 +650,7 @@ long Buffer_Print(void *thisptr, const char *str, int x, int y, int fcolor, int 
     {
         auto startdraw = next_ptr;
 
-        char ch = *str++;
+        uint8_t ch = *str++;
         if(!ch)
             return (long)startdraw;
 
@@ -649,17 +671,21 @@ long Buffer_Print(void *thisptr, const char *str, int x, int y, int fcolor, int 
 
             if(ch == '\n' || ch == '\r')
                 continue;
+
+            startdraw = next_ptr;
         }
 
         int char_w = widthblock[ch];
+        if(char_w == 0)
+            continue; // the loops below count down to 0
+        vp_dst->Mark_Drawn(x, y - maxheight, x + char_w, y);
         x += char_w + FontXSpacing;
         next_ptr = startdraw + FontXSpacing + char_w;
 
         int nextdraw = bufferwidth - char_w;
-        int char_offset = offsetblock[ch];
-        int height_val = heightblock[ch];
-        int charheight = height_val >> 8;
-        int topblank = height_val & 0xFF;
+        int char_offset = hal_get_le16(offsetblock + ch * 2);
+        int topblank = heightblock[ch * 2];
+        int charheight = heightblock[ch * 2 + 1];
         int bottomblank = maxheight - (charheight + topblank);
 
         // top blank area
@@ -747,64 +773,42 @@ void Buffer_Draw_Line(void *thisptr, int sx, int sy, int dx, int dy, unsigned ch
     int width = vp_dst->Get_Width();
     int height = vp_dst->Get_Height();
 
-    // this is different to the original asm, but reused from blits
+    // Cohen-Sutherland: move one end after the other to an edge until both are inside
     int code0 = Make_Code(sx, sy, width, height);
     int code1 = Make_Code(dx, dy, width, height);
 
-    if(code0 & code1)
-        return; 
-
-    if(code0)
+    while(code0 | code1)
     {
-        if(code0 & 0b1000) // left
+        if(code0 & code1)
+            return;
+
+        if(code0 == 0)
         {
-            sy = sy + (-sx * (dy - sy)) / (dx - sx);
-            sx = 0;
-        }
-        else if(code0 & 0b0100) // right
-        {
-            sy = sy + (((width - 1) - sx) * (dy - sy)) / (dx - sx);
-            sx = width - 1;
+            // work on the end that is outside
+            std::swap(sx, dx);
+            std::swap(sy, dy);
+            std::swap(code0, code1);
         }
 
-        if(code0 & 0b0010) // top
+        if(code0 & 0b1100) // left, right
         {
-            sx = sx + (-sy * (dx - sx)) / (dy - sy);
-            sy = 0;
+            int edge = (code0 & 0b1000) ? 0 : width - 1;
+            sy += (edge - sx) * (dy - sy) / (dx - sx);
+            sx = edge;
         }
-        else if(code0 & 0b0001) // bottom
+        else // top, bottom
         {
-            sx = sx + (((height - 1) - sy) * (dx - sx)) / (dy - sy);
-            sy = height - 1;
-        }
-    }
-
-    if(code1)
-    {
-        if(code1 & 0b1000) // left
-        {
-            dy = dy + (-dx * (sy - dy)) / (sx - dx);
-            dx = 0;
-        }
-        else if(code1 & 0b0100) // right
-        {
-            dy = dy + (((width - 1) - dx) * (sy - dy)) / (sx - dx);
-            dx = width - 1;
+            int edge = (code0 & 0b0010) ? 0 : height - 1;
+            sx += (edge - sy) * (dx - sx) / (dy - sy);
+            sy = edge;
         }
 
-        if(code1 & 0b0010) // top
-        {
-            dx = dx + (-dy * (sx - dx)) / (sy - dy);
-            dy = 0;
-        }
-        else if(code1 & 0b0001) // bottom
-        {
-            dx = dx + (((height - 1) - dy) * (sx - dx)) / (sy - dy);
-            dy = height - 1;
-        }
+        code0 = Make_Code(sx, sy, width, height);
     }
 
     int bpr = vp_dst->Get_XAdd() + vp_dst->Get_Width() + vp_dst->Get_Pitch();
+
+    vp_dst->Mark_Drawn(std::min(sx, dx), std::min(sy, dy), std::max(sx, dx) + 1, std::max(sy, dy) + 1);
 
     int y_dist = dy - sy;
 
@@ -815,7 +819,7 @@ void Buffer_Draw_Line(void *thisptr, int sx, int sy, int dx, int dy, unsigned ch
             std::swap(dx, sx);
 
         int count = (dx - sx) + 1;
-        auto ptr = vp_dst->Get_Offset() + sx + bpr * sy;
+        auto ptr = vp_dst->Get_Pixels() + sx + bpr * sy;
         if(count < 16)
         {
             for(; count != 0; count--)
@@ -855,7 +859,7 @@ void Buffer_Draw_Line(void *thisptr, int sx, int sy, int dx, int dy, unsigned ch
         std::swap(dx, sx);
     }
 
-    auto ptr = vp_dst->Get_Offset() + sx + bpr * sy;
+    auto ptr = vp_dst->Get_Pixels() + sx + bpr * sy;
 
     int step = 1;
     int x_dist = dx - sx;
@@ -882,7 +886,7 @@ void Buffer_Draw_Line(void *thisptr, int sx, int sy, int dx, int dy, unsigned ch
 
     if(x_dist < y_dist)
     {
-        int count = y_dist;
+        int count = y_dist + 1;
         int accum = y_dist >> 1;
         while(true)
         {
@@ -900,7 +904,7 @@ void Buffer_Draw_Line(void *thisptr, int sx, int sy, int dx, int dy, unsigned ch
     }
     else
     {
-        int count = x_dist;
+        int count = x_dist + 1;
         int accum = x_dist >> 1;
         while(true)
         {
@@ -943,10 +947,12 @@ void Buffer_Fill_Rect(void *thisptr, int sx, int sy, int dx, int dy, unsigned ch
         return;
 
     int dst_area = vp_dst->Get_XAdd() + vp_dst->Get_Width() + vp_dst->Get_Pitch();
-    auto dst_offset = vp_dst->Get_Offset() + sx + sy * dst_area;
+    auto dst_offset = vp_dst->Get_Pixels() + sx + sy * dst_area;
 
     int pixel_count = (dx - sx) + 1;
     int line_count = (dy - sy) + 1;
+
+    vp_dst->Mark_Drawn(sx, sy, dx + 1, dy + 1);
 
     // fill lines
     do
@@ -991,13 +997,15 @@ void Buffer_Remap(void * thisptr, int sx, int sy, int width, int height, void *r
     }
 
     int dst_area = vp_dst->Get_XAdd() + vp_dst->Get_Width() + vp_dst->Get_Pitch();
-    auto dst_offset = vp_dst->Get_Offset() + dst_x0 + dst_y0 * dst_area;
+    auto dst_offset = vp_dst->Get_Pixels() + dst_x0 + dst_y0 * dst_area;
 
     if(dst_x1 <= dst_x0 || dst_y1 <= dst_y0)
         return;
 
     int pixel_count = dst_x1 - dst_x0;
     int line_count = dst_y1 - dst_y0;
+
+    vp_dst->Mark_Drawn(dst_x0, dst_y0, dst_x1, dst_y1);
 
     int skip = dst_area - pixel_count;
 
@@ -1102,6 +1110,12 @@ void GraphicViewPortClass::Attach(GraphicBufferClass *graphic_buff, int x, int y
 	if (y >= graphic_buff->Get_Height()) 
 		y = graphic_buff->Get_Height() - 1;
 
+	// a buffer without size, before its Init
+	if (x < 0)
+		x = 0;
+	if (y < 0)
+		y = 0;
+
 	if (x + w > graphic_buff->Get_Width()) 
 		w = graphic_buff->Get_Width() - x;
 
@@ -1111,7 +1125,7 @@ void GraphicViewPortClass::Attach(GraphicBufferClass *graphic_buff, int x, int y
 	/*======================================================================*/
 	/* Get a pointer to the top left edge of the buffer.					*/
 	/*======================================================================*/
- 	Offset 		= graphic_buff->Get_Offset() + ((graphic_buff->Get_Width() + graphic_buff->Get_Pitch()) * y) + x;
+ 	Offset 		= graphic_buff->Get_Pixels() + ((graphic_buff->Get_Width() + graphic_buff->Get_Pitch()) * y) + x;
 
 	/*======================================================================*/
 	/* Copy over all of the variables that we need to store.						*/
@@ -1142,7 +1156,10 @@ GraphicBufferClass::GraphicBufferClass(void)
 
 GraphicBufferClass::~GraphicBufferClass()
 {
-    Un_Init();
+    // The window is closed only by Un_Init: this may run while the process ends
+    // because the connection to the display was lost.
+    if(WindowBuffer == this)
+        WindowBuffer = NULL;
 }
 
 void GraphicBufferClass::Init(int w, int h, void *buffer, long size, GBC_Enum flags)
@@ -1155,8 +1172,14 @@ void GraphicBufferClass::Init(int w, int h, void *buffer, long size, GBC_Enum fl
     XPos = YPos = 0;
 
     if(flags & GBC_VISIBLE) {
-        Init_Display_Surface();
+        // the pixels belong to the HAL, Lock gets the address
+        int pitch;
+        hal_video_framebuffer(&pitch);
+        Pitch = pitch - w;
 
+        IsWindow = true;
+        LockCount = 0;
+        Offset = NULL;
         WindowBuffer = this;
     } else {
         // regular allocation
@@ -1175,12 +1198,10 @@ void GraphicBufferClass::Init(int w, int h, void *buffer, long size, GBC_Enum fl
 
 void GraphicBufferClass::Un_Init(void)
 {
-    // de-alloc surface
-}
-
-
-void Video_End_Frame()
-{
-    if(WindowBuffer)
-        WindowBuffer->Update_Window_Surface(true);
+    if(IsWindow)
+    {
+        IsWindow = false;
+        WindowBuffer = NULL;
+        hal_video_close();
+    }
 }

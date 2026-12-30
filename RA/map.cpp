@@ -904,7 +904,9 @@ int MapClass::Write_Binary(Pipe & pipe)
 
 	CellClass * cellptr = &Array[0];
 	for (int i = 0; i < MAP_CELL_TOTAL; i++) {
-		total += comp.Put(&cellptr->TType, sizeof(cellptr->TType));
+		le_uint16 ttype;		// The scenario files are little-endian.
+		ttype = (uint16_t)cellptr->TType;
+		total += comp.Put(&ttype, sizeof(ttype));
 		cellptr++;
 	}
 
@@ -939,11 +941,14 @@ bool MapClass::Read_Binary(Straw & straw)
 
 	CELL cell;
 	CellClass * cellptr;
+	le_uint16 ttype;			// The scenario files are little-endian.
+	static_assert(sizeof(ttype) == sizeof(cellptr->TType), "the template number is 16 bits in the file");
 	switch (NewINIFormat) {
 		default:
 			cellptr = &Array[0];
 			for (cell = 0; cell < MAP_CELL_TOTAL; cell++) {
-				decomp.Get(&cellptr->TType, sizeof(cellptr->TType));
+				decomp.Get(&ttype, sizeof(ttype));
+				cellptr->TType = (TemplateType)(uint16_t)ttype;
 				cellptr++;
 			}
 			cellptr = &Array[0];
@@ -959,7 +964,8 @@ bool MapClass::Read_Binary(Straw & straw)
 		case 2:
 			cellptr = &Array[0];
 			for (cell = 0; cell < MAP_CELL_TOTAL; cell++) {
-				decomp.Get(&cellptr->TType, sizeof(cellptr->TType));
+				decomp.Get(&ttype, sizeof(ttype));
+				cellptr->TType = (TemplateType)(uint16_t)ttype;
 				decomp.Get(&cellptr->TIcon, sizeof(cellptr->TIcon));
 				cellptr->Recalc_Attributes();
 				cellptr++;

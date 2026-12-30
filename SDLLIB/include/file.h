@@ -40,6 +40,8 @@
 #include <stdint.h>
 #include <time.h>
 
+#include "hal/file.h"
+
 /*=========================================================================*/
 /* File IO system defines and enumerations											*/
 /*=========================================================================*/
@@ -72,11 +74,12 @@ int Find_File(char const *file_name);
 // low level IO implemented here
 void *IO_Open_File(const char *filename, int mode);
 void IO_Close_File(void *handle);
+bool IO_File_Exists(const char *filename);
 
 bool IO_Read_File(void *handle, void *buffer, size_t count, size_t &actual_read);
 bool IO_Write_File(void *handle, const void *buffer, size_t count, size_t &actual_written);
 
-size_t IO_Seek_File(void *handle, size_t offset, int origin);
+size_t IO_Seek_File(void *handle, long offset, int origin);
 size_t IO_Get_File_Size(void *handle);
 
 bool IO_Delete_File(const char *filename);
@@ -88,8 +91,8 @@ struct FindFileState
     time_t mod_time;
 
     // internal state
-    void *data;
-    int off;
+    HalFind *find;
+    HalFileInfo info;
 };
 
 bool Find_First_File(const char *path_glob, FindFileState &state);

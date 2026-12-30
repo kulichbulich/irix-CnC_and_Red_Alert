@@ -517,12 +517,10 @@ int RawFileClass::Open(int rights)
  *=============================================================================================*/
 int RawFileClass::Is_Available(int forced)
 {
-#ifdef PORTABLE
-	void *file;
-#else
+#ifndef PORTABLE
 	int	file;		// Working file handle.
-#endif
 	int	open_failed;
+#endif
 
 	/*
 	**	If the file is already open, then is must have already passed the availability check.
@@ -549,24 +547,8 @@ int RawFileClass::Is_Available(int forced)
 	*/
 	for (;;) {
 #ifdef PORTABLE
-		file = IO_Open_File(Filename, READ);
-		if (!file) {
-			// retry with lowercase name for case-sensitive fs
-			char *lower_name = strlwr(strdup(Filename));
-			file = IO_Open_File(lower_name, READ);
-		
-			if(file) {
-				// if successful, replace the filename with the working one
-				if(Allocated)
-					free((char *)Filename);
-		
-				((char *&)Filename) = lower_name;
-			} else
-				free(lower_name);
-		}
-
-		if(!file)
-			return false;
+		// the name may have another case on a case-sensitive fs
+		return IO_File_Exists(Filename);
 #else
 		Hard_Error_Occured = 0;
 		open_failed = _dos_open(Filename, O_RDONLY|SH_DENYNO, &file);
@@ -616,9 +598,7 @@ int RawFileClass::Is_Available(int forced)
 	/*
 	**	Since the file could be opened, then close it and return that the file exists.
 	*/
-#ifdef PORTABLE
-	IO_Close_File(file);
-#else
+#ifndef PORTABLE
 	if (_dos_close(file)) {
 		Error(errno, false, Filename);
 	}

@@ -16,16 +16,16 @@ static int IconSize = 0;
 static int IconCount = 0;
 
 typedef struct {
-	short	Width;			// Width of icons (pixels).
-	short	Height;			// Height of icons (pixels).
-	short	Count;			// Number of (logical) icons in this set.
-	short	Allocated;		// Was this iconset allocated?
-	int32_t	Size;				// Size of entire iconset memory block.
-	int32_t	Icons;			// Offset from buffer start to icon data.
-	int32_t	Palettes;		// Offset from buffer start to palette data.
-	int32_t	Remaps;			// Offset from buffer start to remap index data.
-	int32_t	TransFlag;		// Offset for transparency flag table.
-	int32_t	Map;				// Icon map offset (if present).
+	le_int16 Width;			// Width of icons (pixels).
+	le_int16 Height;			// Height of icons (pixels).
+	le_int16 Count;			// Number of (logical) icons in this set.
+	le_int16 Allocated;		// Was this iconset allocated?
+	le_int32 Size;				// Size of entire iconset memory block.
+	le_int32 Icons;			// Offset from buffer start to icon data.
+	le_int32 Palettes;		// Offset from buffer start to palette data.
+	le_int32 Remaps;			// Offset from buffer start to remap index data.
+	le_int32 TransFlag;		// Offset for transparency flag table.
+	le_int32 Map;				// Icon map offset (if present).
 } IControl_Type_Old;
 
 void Init_Stamps(void const *icon_ptr)
@@ -154,7 +154,8 @@ void Buffer_Draw_Stamp_Clip(void const *thisptr, void const *icondata, int icon,
     // Get pointer to position to render icon.
     auto vp_dst = (GraphicViewPortClass *)thisptr;
     int dst_area = vp_dst->Get_XAdd() + vp_dst->Get_Width() + vp_dst->Get_Pitch();
-    auto dst_offset = vp_dst->Get_Offset() + x_pixel + y_pixel * dst_area;
+    vp_dst->Mark_Drawn(x_pixel, y_pixel, x_pixel + iwidth, y_pixel + iheight);
+    auto dst_offset = vp_dst->Get_Pixels() + x_pixel + y_pixel * dst_area;
 
     // Determine row modulo for advancing to next line.
     int modulo = vp_dst->Get_Width() - iwidth;

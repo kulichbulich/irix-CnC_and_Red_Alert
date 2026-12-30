@@ -39,6 +39,7 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include	"function.h"
+#include	"hal/time.h"
 
 #ifdef WIN32
 #define	SCROLL_DELAY	1
@@ -47,6 +48,22 @@
 #endif
 
 CDTimerClass<SystemTimerClass> ScrollClass::Counter;
+
+/*
+**	The map scrolls in every pass of the main loop, and that loop runs as often as the
+**	machine manages to redraw the screen. Without a limit the speed would depend on the
+**	refresh rate of the monitor. A pass at 60Hz is never held back.
+*/
+#define	SCROLL_STEP_MS	12
+static bool Scroll_Step_Due(void)
+{
+	static uint32_t last;
+	uint32_t now = hal_ticks_ms();
+
+	if (now - last < SCROLL_STEP_MS) return(false);
+	last = now;
+	return(true);
+}
 
 
 /***********************************************************************************************
@@ -204,7 +221,9 @@ void ScrollClass::AI(KeyNumType &input, int x, int y)
 							Counter = SCROLL_DELAY;
 						} else {
 							distance = _rate[rate];
-							Scroll_Map(direction, distance, true);
+							if (Scroll_Step_Due()) {
+								Scroll_Map(direction, distance, true);
+							}
 
 							if (Counter == 0 && player_scrolled) {
 								Counter = SCROLL_DELAY;

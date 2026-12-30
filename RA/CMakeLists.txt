@@ -157,6 +157,7 @@ add_executable(rasdl WIN32
 	msgbox.cpp
 	msglist.cpp
 	netdlg.cpp
+	netwire.cpp
 	nullconn.cpp
 	nulldlg.cpp
 	nullmgr.cpp
@@ -233,7 +234,6 @@ add_executable(rasdl WIN32
 	udpaddr.cpp
 	wsproto.cpp
 	wspudp.cpp
-	wspipx.cpp
 	_wsproto.cpp
 	#tooltip.cpp # requires WOLAPI_INTEGRATION
 	wol_opt.cpp
@@ -250,7 +250,6 @@ add_executable(rasdl WIN32
 	#2txtprnt.asm
 	writepcx.cpp
 	2keyfram.cpp
-	tcpip.cpp
 	internet.cpp
 	#dde.cpp # DDE
 	#ccdde.cpp # DDE
@@ -260,7 +259,7 @@ add_executable(rasdl WIN32
 
 	# new
 	nondosstub.cpp
-	sdlstub.cpp
+	appstub.cpp
 	2keyfbuf.cpp
 	winasm.cpp
 )
@@ -271,7 +270,6 @@ if(WIN32)
 		ccdde.cpp
 		cc_icon.rc
 	)
-	target_link_libraries(rasdl PRIVATE wsock32)
 endif()
 
 target_compile_definitions(rasdl PRIVATE

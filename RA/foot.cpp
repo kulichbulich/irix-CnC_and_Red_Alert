@@ -226,7 +226,7 @@ void FootClass::Set_Speed(int speed)
 	assert(IsActive);
 
 	speed &= 0xFF;
-	((unsigned char &)Speed) = speed;
+	Speed = (Speed & ~0xFF) | speed;		// only the low byte, on every byte order
 }
 
 
@@ -406,7 +406,7 @@ bool FootClass::Basic_Path(void)
 				**	level if the severity can be increased. If not, then consider this
 				**	a total failure.
 				*/
-				PathThreshhold++;
+				if (PathThreshhold < MOVE_COUNT) PathThreshhold++;
 				if (PathThreshhold > maxtype) break;
 			}
 
@@ -2006,6 +2006,23 @@ void FootClass::Detach(TARGET target, bool all)
 	*/
 	if (TarCom == target && House->IsHuman) {
 		Path[0] = FACING_NONE;
+	}
+
+	/*
+	**	Restoring the mission can start a move, and this may choose to attack the very object that
+	**	is going away because it is still in the way. No reference to it may remain.
+	*/
+	if (TarCom == target) {
+		Assign_Target(TARGET_NONE);
+	}
+	if (NavCom == target) {
+		NavCom = TARGET_NONE;
+	}
+	if (SuspendedTarCom == target) {
+		SuspendedTarCom = TARGET_NONE;
+	}
+	if (SuspendedNavCom == target) {
+		SuspendedNavCom = TARGET_NONE;
 	}
 }
 

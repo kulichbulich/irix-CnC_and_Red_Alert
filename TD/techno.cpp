@@ -3909,7 +3909,7 @@ BuildingClass * TechnoClass::Find_Docking_Bay(StructType b, bool friendly) const
 	**	type in thi house's inventory. If not, then don't bother to scan
 	**	for one.
 	*/
-	if (House->BScan & (1L << b)) {
+	if (House->BScan & STRUCT_BIT(b)) {
 		int bestval = -1;
 
 		/*

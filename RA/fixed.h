@@ -39,9 +39,7 @@
 #ifndef FIXED_H
 #define FIXED_H
 
-#if defined(BIG_ENDIAN) && defined(BYTE_ORDER) && BYTE_ORDER != BIG_ENDIAN
-#undef BIG_ENDIAN
-#endif
+#include "hal/platform.h"
 
 //#pragma warning 604 9
 //#pragma warning 595 9
@@ -213,7 +211,7 @@ class fixed
 	private:
 		union {
 			struct {
-#ifdef BIG_ENDIAN
+#if HAL_BIG_ENDIAN
 				unsigned char Whole;
 				unsigned char Fraction;
 #else

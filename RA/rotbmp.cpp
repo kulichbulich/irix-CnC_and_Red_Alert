@@ -78,6 +78,9 @@ int Rotate_Bitmap(GraphicViewPortClass * srcvp, GraphicViewPortClass * destvp, i
 	int buffwidth = srcvp->Get_Width() + srcvp->Get_XAdd();
 	int buffwid2 = destvp->Get_Width() + destvp->Get_XAdd();
 	char * dest;
+#ifdef PORTABLE
+	destvp->Mark_Drawn(0, 0, destvp->Get_Width(), destvp->Get_Height());
+#endif
 	char * src;
 	int sa,ca;
 	int t;

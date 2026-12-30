@@ -42,6 +42,7 @@
 #include	<stdlib.h>
 #include	<iostream>
 #include	"sha.h"
+#include	"hal/endian.h"
 
 
 
@@ -160,7 +161,10 @@ void SHAEngine::Hash(void const * data, long length)
 }
 
 
-#define	Reverse_LONG(a)	((a>>24)&0x000000FFL) | ((a>>8)&0x0000FF00L) | ((a<<8)&0x00FF0000L) | ((a<<24)&0xFF000000L)
+/*
+**	SHA works on big-endian 32 bit numbers. The source is a stream of bytes,
+**	which may start at any address.
+*/
 
 
 /***********************************************************************************************
@@ -222,13 +226,13 @@ int SHAEngine::Result(void * result) const
 	**	last 8 bytes of the pseudo-source data.
 	*/
 	memset(&partial[partialcount], '\0', SRC_BLOCK_SIZE - partialcount);
-	*(uint32_t *)(&partial[SRC_BLOCK_SIZE-4]) = Reverse_LONG((length*8));
+	hal_put_be32(&partial[SRC_BLOCK_SIZE-4], (uint32_t)(length*8));
 	Process_Block(&partial[0], acc);
 
 	memcpy((char *)&FinalResult, &acc, sizeof(acc));
 	for (int index = 0; index < sizeof(FinalResult)/sizeof(uint32_t); index++) {
 //	for (int index = 0; index < SRC_BLOCK_SIZE/sizeof(long); index++) {
-		(uint32_t &)FinalResult.Long[index] = Reverse_LONG(FinalResult.Long[index]);
+		hal_put_be32((void *)&FinalResult.Long[index], acc.Long[index]);
 	}
 	(bool&)IsCached = true;
 	memcpy(result, &FinalResult, sizeof(FinalResult));
@@ -284,34 +288,59 @@ void SHAEngine::Process_Block(void const * source, SHADigest & acc) const
 	**	Expand the source data into a large 80 * 32bit buffer. This is the working
 	**	data that will be transformed by the secure hash algorithm.
 	*/
-	uint32_t const * data = (uint32_t const *)source;
+	unsigned char const * data = (unsigned char const *)source;
 	int index;
 	for (index = 0; index < SRC_BLOCK_SIZE/sizeof(uint32_t); index++) {
-		block[index] = Reverse_LONG(data[index]);
+		block[index] = hal_get_be32(data + index * sizeof(uint32_t));
 	}
 
 	for (index = SRC_BLOCK_SIZE/sizeof(uint32_t); index < PROC_BLOCK_SIZE/sizeof(uint32_t); index++) {
-//		block[index] = _rotl(block[(index-3)&15] ^ block[(index-8)&15] ^ block[(index-14)&15] ^ block[(index-16)&15], 1);
 		block[index] = _rotl(block[index-3] ^ block[index-8] ^ block[index-14] ^ block[index-16], 1);
 	}
 
 	/*
 	**	This is the core algorithm of the Secure Hash Algorithm. It is a block
 	**	transformation of 512 bit source data with a 2560 bit intermediate buffer.
+	**	The mix files are checked with it when they are loaded, so it has to be fast:
+	**	five steps at a time, after which each value is back in its variable.
 	*/
-	SHADigest alt = acc;
-	for (index = 0; index < PROC_BLOCK_SIZE/sizeof(uint32_t); index++) {
-		uint32_t temp = _rotl(alt.Long[0], 5) + Do_Function(index, alt.Long[1], alt.Long[2], alt.Long[3]) + alt.Long[4] + block[index] + Get_Constant(index);
-		alt.Long[4] = alt.Long[3];
-		alt.Long[3] = alt.Long[2];
-		alt.Long[2] = _rotl(alt.Long[1], 30);
-		alt.Long[1] = alt.Long[0];
-		alt.Long[0] = temp;
+	uint32_t a = acc.Long[0];
+	uint32_t b = acc.Long[1];
+	uint32_t c = acc.Long[2];
+	uint32_t d = acc.Long[3];
+	uint32_t e = acc.Long[4];
+	uint32_t const * word = block;
+
+	#define STEP(a, b, c, d, e, function, constant) \
+		e += _rotl(a, 5) + function(b, c, d) + *word++ + constant; \
+		b = _rotl(b, 30)
+	#define FIVE_STEPS(function, constant) \
+		STEP(a, b, c, d, e, function, constant); \
+		STEP(e, a, b, c, d, function, constant); \
+		STEP(d, e, a, b, c, function, constant); \
+		STEP(c, d, e, a, b, function, constant); \
+		STEP(b, c, d, e, a, function, constant)
+
+	for (index = 0; index < 4; index++) {
+		FIVE_STEPS(Function1, K1);
 	}
-	acc.Long[0] += alt.Long[0];
-	acc.Long[1] += alt.Long[1];
-	acc.Long[2] += alt.Long[2];
-	acc.Long[3] += alt.Long[3];
-	acc.Long[4] += alt.Long[4];
+	for (index = 0; index < 4; index++) {
+		FIVE_STEPS(Function2, K2);
+	}
+	for (index = 0; index < 4; index++) {
+		FIVE_STEPS(Function3, K3);
+	}
+	for (index = 0; index < 4; index++) {
+		FIVE_STEPS(Function4, K4);
+	}
+
+	#undef FIVE_STEPS
+	#undef STEP
+
+	acc.Long[0] += a;
+	acc.Long[1] += b;
+	acc.Long[2] += c;
+	acc.Long[3] += d;
+	acc.Long[4] += e;
 }
 

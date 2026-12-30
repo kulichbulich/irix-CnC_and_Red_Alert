@@ -46,33 +46,9 @@
 
 #ifdef WIN32
 
-#ifdef _WIN32
-#include <winsock.h>
-#else
-#include "compat.h"
-#include <netinet/in.h>
-typedef int SOCKET;
-typedef void *HANDLE;
-#define IN_ADDR in_addr
-#define MAXGETHOSTSTRUCT 1024
-#endif
-
 #ifndef WOLAPI_INTEGRATION
 extern bool Server;
 #endif
-
-#define FORCE_WINSOCK				1
-
-#define WINSOCK_MINOR_VER		1
-#define WINSOCK_MAJOR_VER		1
-#define PORTNUM						0x1000
-#define UDP_PORT					0x1001
-#define WS_INTERNET_BUFFER_LEN  1024
-#define WS_NUM_TX_BUFFERS		16		//Must be a power of 2
-#define WS_NUM_RX_BUFFERS		16		//MUst be a power of 2
-#define WS_RECEIVE_BUFFER_LEN	1024
-//#define WS_IN_BUFFER_LEN			8192
-//#define WS_OUT_BUFFER_LEN		8192
 
 #define PLANET_WESTWOOD_HANDLE_MAX 20
 #define PLANET_WESTWOOD_PASSWORD_MAX 20
@@ -81,48 +57,24 @@ extern bool Server;
 
 #ifndef WINSOCK_IPX
 
-//...........................................................................
-// Custom messages: WM_USER + 1 to WM_USER + 100
-// These will be sent to the dialog procedure, for display only.
-//...........................................................................
-#define	WM_UPDATE_STATUS		(WM_USER + 1)	// update status text
-#define	WM_UPDATE_CLIENTS		(WM_USER + 2)	// update client list box
-#define	WM_UPDATE_MESSAGE		(WM_USER + 3)	// update received message list
-
-//...........................................................................
-// Messages for Async processing.
-//...........................................................................
-#define	WM_ACCEPT				(WM_USER + 101)	// client wants to connect
-#define	WM_HOSTBYADDRESS		(WM_USER + 102)	// async get host by address
-#define	WM_HOSTBYNAME			(WM_USER + 103)	// async get host by name
-#define	WM_ASYNCEVENT			(WM_USER + 104)	// other Async event
-#define	WM_UDPASYNCEVENT		(WM_USER + 105)	// UDP socket Async event
-
-
+/*
+**	The TCP/IP code that worked together with Westwood Chat is not part of this port: the
+**	servers are gone, and it was tied to Winsock and DDE. Games over a network use UDP
+**	packets in place of IPX. This class only tells the rest of the code that there is
+**	no such connection.
+*/
 class TcpipManagerClass {
 
 	public:
-
-		TcpipManagerClass(void);
-		~TcpipManagerClass(void);
-
-		bool Init(void);
-		void Start_Server(void);
-		void Start_Client(void);
-		void Close_Socket(SOCKET s);
-#ifdef _WIN32
-	 	void Message_Handler(HWND window, UINT message, UINT wParam, LONG lParam);
-#endif
-		void Copy_To_In_Buffer(int bytes);
-		int  Read(void *buffer, int buffer_len);
-		void Write(void *buffer, int buffer_len);
-		bool Add_Client(void);
-		void Close(void);
-		void Set_Host_Address(char *address);
-		void Set_Protocol_UDP(bool state);
-		void Clear_Socket_Error(SOCKET socket);
-
-		inline bool Get_Connected(void) {return (Connected);}
+		bool Init(void) {return(false);}
+		void Start_Server(void) {}
+		void Start_Client(void) {}
+		int  Read(void *, int) {return(0);}
+		void Write(void *, int) {}
+		void Close(void) {}
+		void Set_Host_Address(char *) {}
+		void Set_Protocol_UDP(bool) {}
+		bool Get_Connected(void) {return(false);}
 
 		typedef enum ConnectStatusEnum {
 			CONNECTED_OK = 0,
@@ -137,60 +89,7 @@ class TcpipManagerClass {
 			CONNECTION_LOST
 		} ConnectStatusEnum;
 
-		inline ConnectStatusEnum Get_Connection_Status(void) {return (ConnectStatus);}
-
-	private:
-
-		//...........................................................................
-		// This structure defines all the info we need about a host
-		//...........................................................................
-		typedef struct {
-			struct in_addr Addr;					// address
-			char DotAddr[16];						// decimal-dot address string
-			char Name[255];						// character-string name
-		} HostType;
-
-		typedef struct {
-			char	Buffer[WS_INTERNET_BUFFER_LEN];
-			int	DataLength;
-			bool	InUse:1;
-		} InternetBufferType;
-
-
-		bool 					WinsockInitialised;
-#ifdef _WIN32
-		WSADATA				WinsockInfo;
-#endif
-		SOCKET				ListenSocket;
-		SOCKET				ConnectSocket;
-		SOCKET				UDPSocket;
-		IN_ADDR				ClientIPAddress;
-		HANDLE				Async;
-		char					HostBuff[MAXGETHOSTSTRUCT];
-		char					ClientName[128];
-		char					ReceiveBuffer[WS_RECEIVE_BUFFER_LEN];
-		//char					InBuffer[WS_IN_BUFFER_LEN];
-		//int					InBufferHead;
-		//int					InBufferTail;
-		//char					OutBuffer[WS_OUT_BUFFER_LEN];
-		//int					OutBufferHead;
-		//int					OutBufferTail;
-		bool					IsServer;
-		bool					Connected;
-		HostType				Server;
-		char					HostAddress[IP_ADDRESS_MAX];
-		ConnectStatusEnum ConnectStatus;
-		bool					UseUDP;
-		IN_ADDR				UDPIPAddress;
-		int					SocketReceiveBuffer;
-		int					SocketSendBuffer;
-		InternetBufferType ReceiveBuffers[WS_NUM_TX_BUFFERS];
-		InternetBufferType TransmitBuffers[WS_NUM_RX_BUFFERS];
-		int					TXBufferHead;
-		int					TXBufferTail;
-		int					RXBufferHead;
-		int					RXBufferTail;
-
+		ConnectStatusEnum Get_Connection_Status(void) {return(NOT_CONNECTING);}
 };
 
 

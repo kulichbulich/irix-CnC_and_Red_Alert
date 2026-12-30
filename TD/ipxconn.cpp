@@ -49,6 +49,7 @@
 #include "function.h"
 #include "ipx95.h"
 #include "tcpip.h"
+#include "hal/endian.h"
 
 /*
 ********************************* Globals ***********************************
@@ -564,7 +565,7 @@ int IPXConnClass::Send_To(char *buf, int buflen, IPXAddressClass *address,
 
 		char *tempsend = new char [buflen + sizeof (target_mask)];
 
-		*(unsigned short*)tempsend = htons(target_mask);
+		*(unsigned short*)tempsend = hal_be16(target_mask);
 		memcpy (tempsend+2, buf, buflen);
 #if (0)
 char tempbuf[256];

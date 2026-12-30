@@ -50,7 +50,7 @@
 #ifdef _WIN32
 #include <direct.h> //chdir
 #else
-#include <unistd.h>
+#include "hal/file.h"
 #endif
 
 #ifdef _WIN32
@@ -268,9 +268,12 @@ int main(int argc, char * argv[])
 	// (argv[0] would be "./this.program")
 	strcpy(path, "/persist");
 #else
-	_splitpath(argv[0], drive, path, NULL, NULL);
+	if (!hal_program_directory(argv[0], path, sizeof(path))) {
+		path[0] = '\0';
+	}
 
 #ifndef PORTABLE
+	_splitpath(argv[0], drive, path, NULL, NULL);
 	if (!drive[0]) {
 		unsigned olddrive;
 		_dos_getdrive(&olddrive);
@@ -288,7 +291,7 @@ int main(int argc, char * argv[])
 	if (path[strlen(path)-1] == '\\') {
 		path[strlen(path)-1] = '\0';
 	}
-	chdir(path);
+	hal_change_directory(path);
 
 #ifdef WOLAPI_INTEGRATION
 	//	Look for special wolapi install program, used after the patch to version 3, to install "Shared Internet Components".
@@ -700,7 +703,7 @@ int main(int argc, char * argv[])
 			** Post a message to our message handler to tell it to clean up.
 			*/
 #ifdef PORTABLE
-			SDL_Send_Quit();
+			Send_Quit();
 #else
 			PostMessage(MainWindow, WM_DESTROY, 0, 0);
 #endif
@@ -976,7 +979,7 @@ void Emergency_Exit ( int code )
 	** Post a message to our message handler to tell it to clean up.
 	*/
 #ifdef PORTABLE
-			SDL_Send_Quit();
+			Send_Quit();
 #else
 	PostMessage(MainWindow, WM_DESTROY, 0, 0);
 #endif

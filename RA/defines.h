@@ -36,9 +36,7 @@
 #ifndef DEFINES_H
 #define DEFINES_H
 
-#if defined(BIG_ENDIAN) && defined(BYTE_ORDER) && BYTE_ORDER != BIG_ENDIAN
-#undef BIG_ENDIAN
-#endif
+#include "hal/platform.h"
 
 /**********************************************************************
 **	Language control: define the desired language for this build.
@@ -514,7 +512,7 @@ typedef unsigned short	LEPTON;
 typedef union {
 	LEPTON Raw;
 	struct {
-#ifdef BIG_ENDIAN
+#if HAL_BIG_ENDIAN
 		unsigned char Cell;
 		unsigned char Lepton;
 #else
@@ -528,7 +526,7 @@ typedef uint32_t	COORDINATE;
 typedef union {
 	COORDINATE Coord;
 	struct {
-#ifdef BIG_ENDIAN
+#if HAL_BIG_ENDIAN
 		LEPTON_COMPOSITE Y;
 		LEPTON_COMPOSITE X;
 #else
@@ -539,18 +537,16 @@ typedef union {
 }	COORD_COMPOSITE;
 
 typedef signed short		CELL;
-#define	SLUFF_BITS	(sizeof(CELL)*CHAR_BIT)-(14)
+#define	SLUFF_BITS	((sizeof(CELL)*CHAR_BIT)-(14))
 typedef union {
 	CELL Cell;
 	struct {
-#ifdef BIG_ENDIAN
-#if SLUFF_BITS
+#if HAL_BIG_ENDIAN
 		/*
 		**	Unused upper bits will cause problems on a big-endian machine unless they
 		**	are deliberately accounted for.
 		*/
-		unsigned sluff:SLUF_BITS;
-#endif
+		unsigned sluff:SLUFF_BITS;
 		unsigned Y:7;
 		unsigned X:7;
 #else
@@ -575,7 +571,7 @@ typedef int32_t	TARGET;
 typedef union {
 	TARGET Target;
 	struct {
-#ifdef BIG_ENDIAN
+#if HAL_BIG_ENDIAN
 		unsigned Exponent:TARGET_EXPONENT;
 		unsigned Mantissa:TARGET_MANTISSA;
 #else
@@ -1468,8 +1464,12 @@ typedef enum StructType {
 #define	STRUCTF_SHIP_YARD			(1L << STRUCT_SHIP_YARD)
 #define	STRUCTF_SUB_PEN			(1L << STRUCT_SUB_PEN)
 #define	STRUCTF_MSLO				(1L << STRUCT_MSLO)
-#define	STRUCTF_FAKECONST			(1L << STRUCT_FAKECONST)
-#define	STRUCTF_FAKEWEAP			(1L << STRUCT_FAKEWEAP)
+
+/*
+**	The scan bits only have room for the first 32 types (see above). A shift by more
+**	than that gives another result on every machine.
+*/
+#define	STRUCT_BIT(type)			((unsigned)(type) < 32 ? (1UL << (type)) : 0UL)
 
 
 /**********************************************************************

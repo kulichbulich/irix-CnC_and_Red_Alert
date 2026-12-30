@@ -65,7 +65,6 @@
 #ifdef WINSOCK_IPX
 #include	"wsproto.h"
 #include	"wspudp.h"
-#include	"wspipx.h"
 #include	"internet.h"
 #else	//WINSOCK_IPX
 #include	"tcpip.h"
@@ -117,7 +116,7 @@ static void Init_Keys(void);
 extern int UnitBuildPenalty;
 
 extern "C" {
-extern long RandNumb;
+extern uint32_t RandNumb;
 }
 #ifndef WIN32
 static int UsePageFaultHandler = 1;				// 1 = install PFH
@@ -192,6 +191,7 @@ static void Load_Prolog_Page(void)
  *   10/07/1992 JLB : Created.                                                                 *
  *=============================================================================================*/
 #include	"sha.h"
+#include	"hal/video.h"
 //#include    <locale.h>
 bool Init_Game(int , char * [])
 {
@@ -1701,9 +1701,6 @@ void Anim_Init(void)
 		AnimControl.OptionFlags |= VQAOPTF_SLOWPAL;
 	}
 #ifdef PORTABLE
-	AnimControl.AudioDeviceID = Get_Audio_Device();
-	AnimControl.AudioCallback = Get_Audio_Callback_Ptr();
-	AnimControl.AudioSpec = Get_Audio_Spec();
 #else
 	AnimControl.SoundObject = SoundObject;
 	AnimControl.PrimaryBufferPtr = PrimaryBufferPtr;
@@ -1780,6 +1777,27 @@ bool Parse_Command_Line(int argc, char * argv[])
 		char * string;		// Pointer to argument.
 		long code = 0;
 
+#ifdef PORTABLE
+		/*
+		**	The case of a path matters on most systems.
+		*/
+		if (strnicmp(argv[index], "-CD", 3) == 0) {
+			CCFileClass::Set_Search_Drives(&argv[index][3]);
+			continue;
+		}
+
+		/*
+		**	Enlarge the window.
+		*/
+		if (strnicmp(argv[index], "-SCALE", 6) == 0) {
+			if (!Set_Window_Scale(&argv[index][6])) {
+				fprintf(stderr, "%s: use -SCALE2, -SCALE4, -SCALE8 or -SCALE16\n", argv[index]);
+				return(false);
+			}
+			continue;
+		}
+#endif
+
 		string = strupr(argv[index]);
 
 		/*
@@ -1791,6 +1809,9 @@ bool Parse_Command_Line(int argc, char * argv[])
 			**	and then exit.
 			*/
 			puts(TEXT_OPTIONS);
+#ifdef PORTABLE
+			puts("  -SCALE<n> = Make the window 2, 4, 8 or 16 times larger.\r\n");
+#endif
 			return(false);
 		}
 
@@ -1999,14 +2020,18 @@ bool Parse_Command_Line(int argc, char * argv[])
 
 #endif
 
-#ifdef CHEAT_KEYS
+#if defined(CHEAT_KEYS) || defined(PORTABLE)
 		/*
-		**	Specify the random number seed (for debugging)
+		**	Specify the random number seed (for debugging). The port has it in every
+		**	build, so that a test can repeat a game.
 		*/
 		if (strstr(string, "-SEED")) {
-			CustomSeed = (unsigned short)(atoi(string + strlen("SEED")));
+			CustomSeed = (unsigned short)(atoi(string + strlen("-SEED")));
 			continue;
 		}
+#endif
+
+#ifdef CHEAT_KEYS
 
 #ifndef WIN32
 		/*
@@ -2952,6 +2977,21 @@ static void Init_CDROM_Access(void)
 }
 
 
+/*
+**	The game cannot run without this file.
+*/
+static void Data_Missing(char const * name)
+{
+	char text[512];
+
+	snprintf(text, sizeof(text), "%s was not found or is damaged.\n\n"
+		"Copy the .MIX files of the original game to the directory\n"
+		"of this program, or start it with -CD<directory>.", name);
+	hal_show_error("Red Alert", text);
+	exit(EXIT_FAILURE);
+}
+
+
 /***********************************************************************************************
  * Init_Bootstrap_Mixfiles -- Registers and caches any mixfiles needed for bootstrapping.      *
  *                                                                                             *
@@ -3018,18 +3058,18 @@ static void Init_Bootstrap_Mixfiles(void)
 	*/
 	new MFCD("LOCAL.MIX", &FastKey);			// Cached.
 	bool ok = MFCD::Cache("LOCAL.MIX");
-	assert(ok);
+	if (!ok) Data_Missing("REDALERT.MIX");
 
 #if RESFACTOR == 2
 	new MFCD("HIRES.MIX", &FastKey);
 	ok = MFCD::Cache("HIRES.MIX");
-	assert(ok);
+	if (!ok) Data_Missing("HIRES.MIX");
 
 	new MFCD("NCHIRES.MIX", &FastKey);		//Non-cached hires stuff incl VQ palettes
 #else
 	new MFCD("LORES.MIX", &FastKey);
 	ok = MFCD::Cache("LORES.MIX");
-	assert(ok);
+	if (!ok) Data_Missing("LORES.MIX");
 #endif	//WIN32
 
 	RequiredCD = temp;
@@ -3085,6 +3125,11 @@ static void Init_Secondary_Mixfiles(void)
 		// assume regular/TFD files
 		MainMix = new MFCD("MAIN.MIX", &FastKey);
 		assert(MainMix != NULL);
+
+		// everything that is normally in there may also be present as single files
+		if (!CCFileClass("CONQUER.MIX").Is_Available()) {
+			Data_Missing("MAIN.MIX");
+		}
 	}
 
 	//Denzil extract mixfile

@@ -1069,12 +1069,21 @@ void AnimClass::Middle(void)
 		case ANIM_NAPALM1:
 		case ANIM_NAPALM2:
 		case ANIM_NAPALM3:
-			new AnimClass(ANIM_FIRE_SMALL, Map.Closest_Free_Spot(Coord_Scatter(Center_Coord(), 0x0040), true), 0, ((Random_Pick(0, 1) == 1) ? 1 : 2));
-			if (Random_Pick(0, 1) == 1) {
-				new AnimClass(ANIM_FIRE_SMALL, Map.Closest_Free_Spot(Coord_Scatter(Center_Coord(), 0x00A0), true), 0, ((Random_Pick(0, 1) == 1) ? 1 : 2));
+			{
+				int loops = ((Random_Pick(0, 1) == 1) ? 1 : 2);	// first, whatever order the compiler picks for arguments
+				new AnimClass(ANIM_FIRE_SMALL, Map.Closest_Free_Spot(Coord_Scatter(Center_Coord(), 0x0040), true), 0, loops);
 			}
 			if (Random_Pick(0, 1) == 1) {
-				new AnimClass(ANIM_FIRE_MED, Map.Closest_Free_Spot(Coord_Scatter(Center_Coord(), 0x0070), true), 0, ((Random_Pick(0, 1) == 1) ? 1 : 2));
+				{
+					int loops = ((Random_Pick(0, 1) == 1) ? 1 : 2);	// first, whatever order the compiler picks for arguments
+					new AnimClass(ANIM_FIRE_SMALL, Map.Closest_Free_Spot(Coord_Scatter(Center_Coord(), 0x00A0), true), 0, loops);
+				}
+			}
+			if (Random_Pick(0, 1) == 1) {
+				{
+					int loops = ((Random_Pick(0, 1) == 1) ? 1 : 2);	// first, whatever order the compiler picks for arguments
+					new AnimClass(ANIM_FIRE_MED, Map.Closest_Free_Spot(Coord_Scatter(Center_Coord(), 0x0070), true), 0, loops);
+				}
 			}
 			break;
 

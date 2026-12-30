@@ -37,6 +37,8 @@
 #include <stdint.h>
 #include "wwstd.h"
 
+#include "hal/endian.h"
+
 /*=========================================================================*/
 /* AUD file header type																		*/
 /*=========================================================================*/
@@ -48,9 +50,9 @@
 //   flag entry even though they could have fit in a 8 bit entry.
 #pragma pack(push, 1)
 typedef struct {
-	uint16_t Rate;				// Playback rate (hertz).
-	int32_t	 Size;				// Size of data (bytes).
-	int32_t	 UncompSize;		// Size of data (bytes).
+	le_uint16 Rate;				// Playback rate (hertz).
+	le_int32 Size;				// Size of data (bytes).
+	le_int32 UncompSize;		// Size of data (bytes).
 	uint8_t  Flags;				// Holds flags for info
 								//  1: Is the sample stereo?
 								//  2: Is the sample 16 bits?
@@ -66,14 +68,14 @@ typedef struct {
 /*=========================================================================*/
 typedef enum {
 	SAMPLE_NONE,		// No digitized sounds will be played.
-	SAMPLE_SDL,
+	SAMPLE_HAL,
 	SAMPLE_TEMP=0x1000,
 	SAMPLE_LAST
 } Sample_Type;
 
 typedef enum {
 	SFX_NONE,			// No sound effects will be played.
-	SFX_SDL,
+	SFX_HAL,
 	SFX_TEMP=0x1000,
 	SFX_LAST
 } SFX_Type;
@@ -104,11 +106,6 @@ void Stop_Primary_Sound_Buffer (void);
 void *Load_Sample(char const *filename);
 void Free_Sample(void const *sample);
 #endif
-
-typedef void (*AudioCallback)(uint8_t *stream, int len);
-uint32_t Get_Audio_Device();
-void *Get_Audio_Spec();
-AudioCallback *Get_Audio_Callback_Ptr(); // returns a ptr to a function ptr as we're passing this the wrong way around
 
 extern SFX_Type SoundType;
 extern Sample_Type SampleType;

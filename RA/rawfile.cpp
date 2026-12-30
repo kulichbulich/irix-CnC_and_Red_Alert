@@ -383,27 +383,8 @@ int RawFileClass::Is_Available(int forced)
 	for (;;) {
 
 #ifdef PORTABLE
-		Handle = IO_Open_File(Filename, READ);
-		if (!Handle) {
-			// retry with lowercase name for case-sensitive fs
-			char *lower_name = strlwr(strdup(Filename));
-			Handle = IO_Open_File(lower_name, READ);
-
-			if(Handle) {
-				// if successful, replace the filename with the working one
-				if(Allocated) {
-					strcpy((char *)Filename, lower_name);
-					free(lower_name);
-				} else
-					((char *&)Filename) = lower_name;
-				Allocated = true;
-			} else
-				free(lower_name);
-		}
-
-		if(!Handle)
-			return false;
-		break;
+		// the name may have another case on a case-sensitive fs
+		return IO_File_Exists(Filename);
 #elif defined(WIN32)
 		Handle = CreateFile(Filename, GENERIC_READ, FILE_SHARE_READ,
 											NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);

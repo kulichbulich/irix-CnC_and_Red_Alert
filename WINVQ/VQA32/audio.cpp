@@ -67,7 +67,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/timeb.h>
+#include "hal/time.h"
 #include "vqaplayp.h"
 #include <vqm32/all.h>
 
@@ -94,9 +94,8 @@
 #endif
 
 #if(VQAAUDIO_ON)
-#if VQASDL_SOUND
-#undef WIN32
-#include "SDL.h"
+#if VQAHAL_SOUND
+#include "hal/audio.h"
 #elif(VQADIRECT_SOUND)
 void CALLBACK TimerCallback ( UINT event_id, UINT res1 , DWORD user, DWORD  res2, DWORD  res3 );
 BOOL Move_HMI_Audio_Block_To_Direct_Sound_Buffer (void);
@@ -132,184 +131,133 @@ char *HMIDevName = "<none>";
 
 #if(VQAAUDIO_ON)
 
-#if VQASDL_SOUND
+#if VQAHAL_SOUND
+
+/*
+** The sound of a movie goes to a stream of the HAL. There is no thread or callback here:
+** the blocks that the loader has put into the audio buffer are handed over whenever the
+** player looks at the clock, which it does all the time.
+*/
 
 extern int VQAMovieDone;
 static bool VQAAudioPaused = false;
-static SDL_AudioStream *SDLStream = NULL;
-static unsigned StreamConvScale = 1 << 15;
 
-static void VQA_Audio_Callback(uint8_t *stream, int len)
+/* This much sound is queued in the HAL. It has to cover the longest pause between two calls. */
+#define QUEUE_AHEAD_MS 250
+
+/* Without sound for this long, the movie goes on without it. */
+#define MAX_SILENCE_MS 500
+
+/* Clock */
+static uint32_t LastPlayedMs;	/* position of the stream at the last call */
+static uint32_t LastTicksMs;	/* time of the last call */
+static uint32_t SilenceMs;		/* time without new sound */
+static uint32_t ExtraMs;		/* time that passed after the end of the sound */
+
+static void Queue_Audio(VQAHandleP *vqap)
 {
-	// called from SDL audio callback
-	if(!VQAP)
+	VQAAudio *audio = &vqap->VQABuf->Audio;
+	VQAConfig *config = &vqap->Config;
+	int16_t samples[1024];
+
+	if (!(audio->Flags & VQAAUDF_ISPLAYING) || VQAAudioPaused) {
 		return;
-	auto audio = &VQAP->VQABuf->Audio;
-	if(!(audio->Flags & VQAAUDF_ISPLAYING) || VQAAudioPaused || !SDLStream)
-		return;
-
-	auto config = &VQAP->Config;
-
-	while(SDL_AudioStreamAvailable(SDLStream) < len)
-	{
-		SDL_AudioStreamPut(SDLStream, audio->Buffer + audio->PlayPosition, config->HMIBufSize);
-
-		/* Compute the 'NextBlock' index */
-		audio->NextBlock = audio->CurBlock + 1;
-
-		if (audio->NextBlock >= audio->NumAudBlocks) {
-			audio->NextBlock = 0;
-		}
-
-		/* See if the next block has data in it; if so, update the audio
-			* buffer play position & the 'CurBlock' value.
-			* If not, don't change anything and replay this block.
-			*/
-		if (audio->IsLoaded[audio->NextBlock] == 1) {
-
-			/* Update this block's status to loadable (0) */
-			audio->IsLoaded[audio->CurBlock] = 0;
-
-			/* Update position within audio buffer */
-			audio->PlayPosition += config->HMIBufSize;
-			audio->CurBlock++;
-
-			if (audio->PlayPosition >= config->AudioBufSize) {
-				audio->PlayPosition = 0;
-				audio->CurBlock = 0;
-			}
-			audio->ChunksMovedToAudioBuffer++;
-		} else {
-			if (VQAMovieDone){
-				audio->ChunksMovedToAudioBuffer++;
-			}
-			audio->NumSkipped++;
-			/*
-			** Enable frame skipping to prevent this happening again
-			*/
-			config->DrawFlags &= ~VQACFGF_NOSKIP;
-		}
 	}
 
-	// output stream
-	SDL_AudioStreamGet(SDLStream, stream, len);
+	while (audio->IsLoaded[audio->CurBlock] == 1 && hal_stream_queued_ms(HAL_STREAM_MOVIE) < QUEUE_AHEAD_MS) {
+
+		unsigned char const *data = audio->Buffer + audio->PlayPosition;
+		long bytes = config->HMIBufSize;
+
+		if (audio->BitsPerSample == 16) {
+			while (bytes > 0) {
+				long part = bytes < (long)sizeof(samples) ? bytes : (long)sizeof(samples);
+				memcpy(samples, data, part);
+				hal_stream_write(HAL_STREAM_MOVIE, samples, part / (2 * audio->Channels));
+				data += part;
+				bytes -= part;
+			}
+		} else {
+			while (bytes > 0) {
+				long part = bytes < 1024 ? bytes : 1024;
+				for (long i = 0; i < part; i++) {
+					samples[i] = (int16_t)((data[i] - 128) * 256);
+				}
+				hal_stream_write(HAL_STREAM_MOVIE, samples, part / audio->Channels);
+				data += part;
+				bytes -= part;
+			}
+		}
+
+		/* Update this block's status to loadable (0) */
+		audio->IsLoaded[audio->CurBlock] = 0;
+
+		/* Update position within audio buffer */
+		audio->PlayPosition += config->HMIBufSize;
+		audio->CurBlock++;
+
+		if (audio->CurBlock >= audio->NumAudBlocks) {
+			audio->PlayPosition = 0;
+			audio->CurBlock = 0;
+		}
+	}
 }
+
+
+/*
+** Milliseconds since the start of the sound. If there is no sound any more, because it is
+** shorter than the pictures or could not be loaded in time, the clock runs on by itself.
+** Otherwise the player would wait for a picture whose time never comes.
+*/
+static uint32_t Audio_Clock_Ms(VQAHandleP *vqap)
+{
+	Queue_Audio(vqap);
+
+	uint32_t played = hal_stream_played_ms(HAL_STREAM_MOVIE);
+	uint32_t now = hal_ticks_ms();
+	uint32_t passed = now - LastTicksMs;
+
+	if (played != LastPlayedMs || VQAAudioPaused || hal_stream_queued_ms(HAL_STREAM_MOVIE) != 0) {
+		SilenceMs = 0;
+	} else {
+		SilenceMs += passed;
+		if (VQAMovieDone || SilenceMs > MAX_SILENCE_MS) {
+			ExtraMs += passed;
+		}
+	}
+	LastPlayedMs = played;
+	LastTicksMs = now;
+
+	return (played + ExtraMs);
+}
+
 
 /****************************************************************************
 *
 * NAME
 *     VQA_StartTimerInt - Initialize system timer interrupt.
 *
-* SYNOPSIS
-*     Error = VQA_StartTimerInt(VQA, Init)
-*
-*     long VQA_StartTimerInt(VQAHandeP *, long);
-*
 * FUNCTION
-*     Initialize the HMI timer system and add our own timer event. If the
-*     system has already been initialized then we are given access to the
-*     the timer system.
-*
-* INPUTS
-*     VQA  - Pointer to private VQAHandle structure.
-*     Init - Initialize HMI timer system flag. (TRUE = Initialize)
-*
-* RESULT
-*     Error - 0 if successful, -1 if error.
+*     There is no timer interrupt. Without sound the player uses
+*     VQA_TMETHOD_DOS, which is precise here.
 *
 ****************************************************************************/
 
-long VQA_StartTimerInt(VQAHandleP *vqap, long init)
+long VQA_StartTimerInt(VQAHandleP *, long)
 {
-	VQAAudio *audio;
-
-	/* Dereference for quick access. */
-	audio = &vqap->VQABuf->Audio;
-
-	/* Register the VQA_TickCount timer event. */
-	if ((AudioFlags & VQAAUDF_HMITIMER) == (HMI_UNINIT<<VQAAUDB_HMITIMER)) {
-		// TODO: add timer (VQATimer)
-
-		if (VQATimer){
-
-			/* Flag the timer interrupt as being registered. */
-			AudioFlags |= (HMI_VQAINIT << VQAAUDB_HMITIMER);
-		} else {
-			return (-1);
-		}
-	}
-
-	/* Flag availability of the timer interrupt. */
-	audio->Flags |= (HMI_VQAINIT << VQAAUDB_HMITIMER);
-
-	/* Increment the timer interrupt usage count. */
-	TimerIntCount++;
-
 	return (0);
 }
 
 
-/****************************************************************************
-*
-* NAME
-*     VQA_StopTimerInt - Remove system timer interrupt.
-*
-* SYNOPSIS
-*     VQA_StopTimerInt()
-*
-*     void VQA_StopTimerInt(void);
-*
-* FUNCTION
-*     Remove our timer event from the HMI timer system. Uninitialize the
-*     HMI timer system if we initialized it.
-*
-* INPUTS
-*     NONE
-*
-* RESULT
-*     NONE
-*
-****************************************************************************/
-
-void VQA_StopTimerInt(VQAHandleP *vqap)
+void VQA_StopTimerInt(VQAHandleP *)
 {
-	VQAAudio *audio;
-
-	/* Dereference for quick access. */
-	audio = &vqap->VQABuf->Audio;
-
-	/* Decrement the timer interrupt usage count. */
-	if (TimerIntCount) {
-		TimerIntCount--;
-	}
-
-	/* Remove the timer interrrupt if it is initialized and the use count is
-	 * zero. Otherwise, clear the callers timer interrupt availability flag.
-	 */
-	if (((AudioFlags & VQAAUDF_HMITIMER) == (HMI_VQAINIT<<VQAAUDB_HMITIMER))
-			&& (TimerIntCount == 0)) {
-
-		// TODO: remove timer
-		AudioFlags &= ~VQAAUDF_HMITIMER;
-	} else {
-		AudioFlags &= ~VQAAUDF_HMITIMER;
-	}
-
 }
+
 
 /****************************************************************************
 *
 * NAME
 *     VQA_OpenAudio - Open sound system.
-*
-* SYNOPSIS
-*     Error = VQA_OpenAudio(VQAHandleP)
-*
-*     long VQA_OpenAudio(VQAHandleP *);
-*
-* FUNCTION
-*     Initialise the sound system. Create a direct sound object and the
-*     direct sound primary sound buffer if they dont already exist.
 *
 * INPUTS
 *     VQAHandleP - Pointer to private VQAHandle.
@@ -319,57 +267,16 @@ void VQA_StopTimerInt(VQAHandleP *vqap)
 *
 ****************************************************************************/
 
-static int OpenCount = 0;
-
-long VQA_OpenAudio(VQAHandleP *vqap, void *window)
+long VQA_OpenAudio(VQAHandleP *vqap, void *)
 {
-	VQAData       *vqabuf;
-	VQAAudio      *audio;
-	VQAConfig     *config;
-	VQAHeader     *header;
-
-	/* Dereference data memebers for quicker access. */
-	config = &vqap->Config;
-	header = &vqap->Header;
-	vqabuf = vqap->VQABuf;
-	audio = &vqabuf->Audio;
+	VQAAudio *audio = &vqap->VQABuf->Audio;
 
 	/* Reset the buffer position to the beginning. */
 	audio->CurBlock = 0;
-
-	if(OpenCount)
-	{
-		// if we've already initialised make sure we're not in the callback
-		// (by unsetting it)
-		SDL_LockAudioDevice(config->AudioDeviceID);
-		*config->AudioCallback = NULL;
-		SDL_UnlockAudioDevice(config->AudioDeviceID);
-	}
-
-	// setup audio stream
-	if(SDLStream)
-		SDL_FreeAudioStream(SDLStream);
-
-	auto spec = (SDL_AudioSpec *)config->AudioSpec;
-
-	SDLStream = SDL_NewAudioStream(
-		audio->BitsPerSample == 16 ? AUDIO_S16 : AUDIO_S8, audio->Channels, audio->SampleRate,
-		spec->format, spec->channels, spec->freq
-	);
-
-	// calculate scaling factor
-	unsigned bytes_per_second_in = (audio->BitsPerSample / 8) * audio->Channels * audio->SampleRate;
-	unsigned bytes_per_second_out = (SDL_AUDIO_BITSIZE(spec->format) / 8) * spec->channels * spec->freq;
-
-	StreamConvScale = (bytes_per_second_in << 15) / bytes_per_second_out;
-
-	// register our audio callback
-	*config->AudioCallback = VQA_Audio_Callback;
+	audio->PlayPosition = 0;
 
 	audio->Flags |= (HMI_VQAINIT << VQAAUDB_DIGIINIT);
 	AudioFlags |= (HMI_VQAINIT << VQAAUDB_DIGIINIT);
-
-	OpenCount++;
 
 	return (0);
 }
@@ -380,60 +287,22 @@ long VQA_OpenAudio(VQAHandleP *vqap, void *window)
 * NAME
 *     VQA_CloseAudio - Close sound system
 *
-* SYNOPSIS
-*     VQA_CloseAudio()
-*
-*     void VQA_CloseAudio(void);
-*
 * FUNCTION
 *     Removes VQA's involvement in the audio system.
-*
-* INPUTS
-*     NONE
-*
-* RESULT
-*     NONE
 *
 ****************************************************************************/
 
 void VQA_CloseAudio(VQAHandleP *vqap)
 {
-	VQAAudio		*audio;
-	VQAConfig	*config;
-
-	/* Dereference for quick access. */
-	audio	 = &vqap->VQABuf->Audio;
-	config = &vqap->Config;
+	VQAAudio *audio = &vqap->VQABuf->Audio;
 
 	/*
 	** If the audio is still playing then stop it
 	*/
 	VQA_StopAudio(vqap);
 
-	audio->Flags &= ~VQAAUDF_TIMERINIT;
-	AudioFlags &= ~VQAAUDF_TIMERINIT;
-
-	// don't remove the callback if open was called multiple times
-	OpenCount--;
-	if(OpenCount)
-		return;
-
-	// unregister our audio callback
-	// and make sure we're not in it
-	SDL_LockAudioDevice(config->AudioDeviceID);
-	*config->AudioCallback = NULL;
-	SDL_UnlockAudioDevice(config->AudioDeviceID);
-
-	if(SDLStream)
-	{
-		SDL_FreeAudioStream(SDLStream);
-		SDLStream = NULL;
-	}
-
-	audio->Flags &= ~VQAAUDF_DIGIINIT;
-	AudioFlags &= ~VQAAUDF_DIGIINIT;
-	AudioFlags &= ~VQAAUDF_ISPLAYING;
-
+	audio->Flags &= ~(VQAAUDF_TIMERINIT|VQAAUDF_DIGIINIT);
+	AudioFlags &= ~(VQAAUDF_TIMERINIT|VQAAUDF_DIGIINIT);
 }
 
 
@@ -441,14 +310,6 @@ void VQA_CloseAudio(VQAHandleP *vqap)
 *
 * NAME
 *     VQA_StartAudio - Starts audio playback
-*
-* SYNOPSIS
-*     Error = VQA_StartAudio(VQA)
-*
-*     long VQA_StartAudio(VQAHandleP *);
-*
-* FUNCTION
-*     Start the audio playback for the movie.
 *
 * INPUTS
 *     VQA - Pointer to private VQA handle.
@@ -460,35 +321,36 @@ void VQA_CloseAudio(VQAHandleP *vqap)
 
 long VQA_StartAudio(VQAHandleP *vqap)
 {
-	VQAConfig *config;
-	VQAAudio  *audio;
-
-	/* Save buffers for the callback routine */
-	VQAP = vqap;
-
-	/* Dereference commonly used data members for quicker access. */
-	config = &vqap->Config;
-	audio = &vqap->VQABuf->Audio;
+	VQAConfig *config = &vqap->Config;
+	VQAAudio  *audio = &vqap->VQABuf->Audio;
 
 	/* Return if already playing */
 	if (AudioFlags & VQAAUDF_ISPLAYING) {
 		return (-1);
 	}
 
-	SDL_LockAudioDevice(config->AudioDeviceID);
-	// setup playback
-	audio->ChunksMovedToAudioBuffer = 0;
+	/* Without a sound device, play the movie without sound: nothing would
+	 * empty the audio buffer, and the loader would wait for that forever.
+	 */
+	if (!hal_stream_open(HAL_STREAM_MOVIE, audio->SampleRate, audio->Channels)) {
+		config->OptionFlags &= ~VQAOPTF_AUDIO;
+		return (0);
+	}
+	hal_stream_set_volume(HAL_STREAM_MOVIE, config->Volume > 255 ? 255 : (int)config->Volume);
 
-	/*
-	** Set the volume
-	*/
-	long volume = config->Volume << 7;
-	//audio->SecondaryBufferPtr->SetVolume(- ( ( (32768 - volume)*1000) >>15 ) );
+	/* For VQA_PauseAudio */
+	VQAP = vqap;
+	VQAAudioPaused = false;
+
+	LastPlayedMs = 0;
+	LastTicksMs = hal_ticks_ms();
+	SilenceMs = 0;
+	ExtraMs = 0;
 
 	audio->Flags |= VQAAUDF_ISPLAYING;
 	AudioFlags |= VQAAUDF_ISPLAYING;
 
-	SDL_UnlockAudioDevice(config->AudioDeviceID);
+	Queue_Audio(vqap);
 
 	return (0);
 }
@@ -499,38 +361,18 @@ long VQA_StartAudio(VQAHandleP *vqap)
 * NAME
 *     VQA_StopAudio - Stop audio playback.
 *
-* SYNOPSIS
-*     VQA_StopAudio(VQA)
-*
-*     void VQA_StopAudio(VQAHandleP *);
-*
-* FUNCTION
-*     Halts the currently playing audio stream.
-*
 * INPUTS
 *     VQA - Pointer to private VQAHandle.
-*
-* RESULT
-*     NONE
 *
 ****************************************************************************/
 
 void VQA_StopAudio(VQAHandleP *vqap)
 {
-	VQAAudio *audio;
-	VQAConfig *config;
-
-	/* Dereference commonly used data members for quicker access. */
-	config = &vqap->Config;
-	audio = &vqap->VQABuf->Audio;
+	VQAAudio *audio = &vqap->VQABuf->Audio;
 
 	/* Just return if not playing */
 	if (AudioFlags & VQAAUDF_ISPLAYING) {
-
-
-		//audio->TimerHandle = NULL;
-
-		// TODO: stop buffer
+		hal_stream_close(HAL_STREAM_MOVIE);
 
 		audio->Flags &= ~VQAAUDF_ISPLAYING;
 		AudioFlags &= ~VQAAUDF_ISPLAYING;
@@ -544,11 +386,6 @@ void VQA_StopAudio(VQAHandleP *vqap)
 *
 * NAME
 *     CopyAudio - Copy data from Audio Temp buffer into Audio play buffer.
-*
-* SYNOPSIS
-*     Error = CopyAudio(VQA)
-*
-*     long CopyAudio(VQAHandleP *);
 *
 * FUNCTION
 *     This routine just copies the data in the TempBuf into the correct
@@ -579,19 +416,16 @@ long CopyAudio(VQAHandleP *vqap)
 	audio = &vqap->VQABuf->Audio;
 	config = &vqap->Config;
 
-	/* If audio is disabled, or if we're playing from a VOC file, or if
-	 * there's no Audio Buffer, or if there's no data to copy, just return 0
+	/* If audio is disabled, or if there's no Audio Buffer, or if there's no
+	 * data to copy, just return 0
 	 */
-	#if(VQAVOC_ON && VQAAUDIO_ON)
-	if (((config->OptionFlags & VQAOPTF_AUDIO) == 0) || (vqap->vocfh != -1)
-			|| (audio->Buffer == NULL) || (audio->TempBufLen == 0)) {
-	#else  /* VQAVOC_ON */
 	if (((config->OptionFlags & VQAOPTF_AUDIO) == 0) || (audio->Buffer == NULL)
 			|| (audio->TempBufLen == 0)) {
-	#endif /* VQAVOC_ON */
-
 		return (0);
 	}
+
+	/* Make room */
+	Queue_Audio(vqap);
 
 	/* Compute start & end blocks to copy into */
 	startblock = (audio->AudBufPos / config->HMIBufSize);
@@ -605,8 +439,6 @@ long CopyAudio(VQAHandleP *vqap)
 	if (audio->IsLoaded[endblock] == 1) {
 		return (VQAERR_SLEEPING);
 	}
-	
-	SDL_LockAudioDevice(config->AudioDeviceID);
 
 	/* Copy the data:
 	 *
@@ -616,7 +448,6 @@ long CopyAudio(VQAHandleP *vqap)
 	 */
 	if (startblock <= endblock) {
 
-		
 		/* Copy data */
 		memcpy((audio->Buffer + audio->AudBufPos), audio->TempBuf,
 				audio->TempBufLen);
@@ -624,16 +455,10 @@ long CopyAudio(VQAHandleP *vqap)
 		/* Adjust current load position */
 		audio->AudBufPos += audio->TempBufLen;
 
-		/* Mark buffer as empty */
-		audio->TempBufLen = 0;
-
 		/* Set all blocks to loaded */
 		for (i = startblock; i < endblock; i++) {
 			audio->IsLoaded[i] = 1;
 		}
-
-		SDL_UnlockAudioDevice(config->AudioDeviceID);
-		return (0);
 	} else {
 
 		/* Compute length of each piece */
@@ -649,9 +474,6 @@ long CopyAudio(VQAHandleP *vqap)
 		/* Adjust load position */
 		audio->AudBufPos = len2;
 
-		/* Mark buffer as empty */
-		audio->TempBufLen = 0;
-
 		/* Set blocks to loaded */
 		for (i = startblock; i < audio->NumAudBlocks; i++) {
 			audio->IsLoaded[i] = 1;
@@ -660,49 +482,34 @@ long CopyAudio(VQAHandleP *vqap)
 		for (i = 0; i < endblock; i++) {
 			audio->IsLoaded[i] = 1;
 		}
-
-		SDL_UnlockAudioDevice(config->AudioDeviceID);
-		return (0);
 	}
+
+	/* Mark buffer as empty */
+	audio->TempBufLen = 0;
+
+	return (0);
 }
 
+
+/*
+** Called by the game when its window loses the focus.
+*/
 void VQA_PauseAudio(void)
 {
-	VQAAudio  	*audio;
-	if (VQAP && VQAP->VQABuf){
-
-		audio = &VQAP->VQABuf->Audio;
-
-		//if (audio->SecondaryBufferPtr){
-
-			if (AudioFlags & VQAAUDF_ISPLAYING && !VQAAudioPaused) {
-
-				//audio->SecondaryBufferPtr->Stop();
-				VQAAudioPaused = true;
-			}
-		//}
+	if (VQAP && (AudioFlags & VQAAUDF_ISPLAYING) && !VQAAudioPaused) {
+		hal_stream_pause(HAL_STREAM_MOVIE, 1);
+		VQAAudioPaused = true;
 	}
 }
 
 
 void VQA_ResumeAudio(void)
 {
-	VQAAudio  	*audio;
-	if (VQAP && VQAP->VQABuf){
-
-		audio = &VQAP->VQABuf->Audio;
-
-		//if (audio->SecondaryBufferPtr){
-
-			if (AudioFlags & VQAAUDF_ISPLAYING && VQAAudioPaused) {
-
-				// TODO: resume
-				VQAAudioPaused = false;
-			}
-		//}
+	if (VQAP && (AudioFlags & VQAAUDF_ISPLAYING) && VQAAudioPaused) {
+		hal_stream_pause(HAL_STREAM_MOVIE, 0);
+		VQAAudioPaused = false;
 	}
 }
-
 
 
 #elif(!VQADIRECT_SOUND)
@@ -2706,18 +2513,11 @@ unsigned long VQA_GetTime(VQAHandleP *vqap)
 			config = &vqap->Config;
 			//vqabuf = ((VQAHandleP *)vqa)->VQABuf;
 
-			#if VQASDL_SOUND
-			SDL_LockAudioDevice(vqap->Config.AudioDeviceID);
-			totalbytes = (audio->ChunksMovedToAudioBuffer) * config->HMIBufSize;
+			#if VQAHAL_SOUND
 
-			// offset by any bytes still in the stream
-			// there will still be samples in the "hardware" queue, but this is the best we can do
-			play_cursor = SDL_AudioStreamAvailable(SDLStream);
-			totalbytes -= (play_cursor * StreamConvScale) >> 15;
-			SDL_UnlockAudioDevice(vqap->Config.AudioDeviceID);
-
-			samples = totalbytes/audio->Channels;
-			samples = samples/(audio->BitsPerSample >> 3);
+			ticks = (unsigned long)((uint64_t)Audio_Clock_Ms(vqap) * VQA_TIMETICKS / 1000);
+			ticks += TickOffset;
+			break;
 
 			#elif (VQADIRECT_SOUND)
 
@@ -2779,8 +2579,6 @@ unsigned long VQA_GetTime(VQAHandleP *vqap)
 			samples -= (audio->NumSkipped * config->HMIBufSize);
 			samples /= (audio->Channels * (audio->BitsPerSample >> 3));
 
-			#endif	//VQADIRECT_SOUND
-
 			/* The elapsed ticks is calculated by the number of samples
 			 * processed times the tick resolution per second divided by the
 			 * sample rate.
@@ -2788,6 +2586,8 @@ unsigned long VQA_GetTime(VQAHandleP *vqap)
 			ticks = (long)((samples * VQA_TIMETICKS) / audio->SampleRate);
 			ticks += TickOffset;
 			break;
+
+			#endif	//VQADIRECT_SOUND
 
 		/* No audio playing, but timer interrupt is going; use VQATickCount */
 		case VQA_TMETHOD_INT:
@@ -2798,11 +2598,7 @@ unsigned long VQA_GetTime(VQAHandleP *vqap)
 		default:
 		case VQA_TMETHOD_DOS:
 			{
-			struct timeb mytime;
-
-			ftime(&mytime);
- 			ticks = (unsigned long)mytime.time*1000L+(unsigned long)mytime.millitm;
-			ticks = ((ticks * VQA_TIMETICKS) / 1000L);
+			ticks = (unsigned long)((uint64_t)hal_ticks_ms() * VQA_TIMETICKS / 1000);
 			ticks += TickOffset;
 			}
 			break;

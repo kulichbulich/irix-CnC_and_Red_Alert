@@ -109,12 +109,28 @@ struct TActionClass {
 	union {
 		ThemeType			Theme;		// Musical theme.
 		VocType				Sound;		// Sound effect.
+#if HAL_BIG_ENDIAN
+		// Value is what gets read from the scenario, these are its low byte.
+		struct {
+			char			Unused1[sizeof(int32_t) - sizeof(VoxType)];
+			VoxType		Speech;
+		};
+		struct {
+			char			Unused2[sizeof(int32_t) - sizeof(HousesType)];
+			HousesType	House;
+		};
+		struct {
+			char			Unused3[sizeof(int32_t) - sizeof(bool)];
+			bool			Bool;
+		};
+#else
 		VoxType				Speech;		// Speech identifier.
 		HousesType			House;		// House to be affected.
+		bool					Bool;			// Boolean value.
+#endif
 		SpecialWeaponType Special;		// Special weapon ability.
 		QuarryType			Quarry;		// Preferred target for attack.
 		VQType				Movie;		// The movie to play.
-		bool					Bool;			// Boolean value.
 		int					Value;
 	} Data;
 

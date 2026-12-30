@@ -53,11 +53,7 @@
 ** Define host to network to host functions for DOS
 */
 #ifdef WIN32
-#ifdef _WIN32
-#include <winsock.h>
-#else
-#include <arpa/inet.h>
-#endif
+#include "hal/endian.h"
 #else
 #define htonl(val) 0
 #define ntohl(val) 0
@@ -208,7 +204,7 @@ void UnitTrackerClass::To_Network_Format (void)
 {
 	if (!InNetworkFormat){
 		for (int i=0 ; i<UnitCount ; i++){
-			UnitTotals[i] = htonl (UnitTotals[i]);
+			UnitTotals[i] = hal_be32(UnitTotals[i]);
 		}
 	}
 	InNetworkFormat = 1;		// Flag that data is now in network format
@@ -233,7 +229,7 @@ void UnitTrackerClass::To_PC_Format (void)
 {
 	if (InNetworkFormat){
 		for (int i=0 ; i<UnitCount ; i++){
-			UnitTotals[i] = ntohl (UnitTotals[i]);
+			UnitTotals[i] = hal_be32(UnitTotals[i]);
 		}
 	}
 	InNetworkFormat = 0;		// Flag that data is now in PC format

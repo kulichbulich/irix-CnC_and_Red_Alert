@@ -229,7 +229,7 @@ int NameIDOverride[25];
 **	These are the mission control structures. They hold the information about
 **	how the missions should behave in the system.
 */
-MissionControlClass MissionControl[MISSION_COUNT];
+MissionControlTable MissionControl;
 
 
 /***************************************************************************

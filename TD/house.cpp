@@ -459,8 +459,8 @@ bool HouseClass::Can_Build(TechnoTypeClass const * type, HousesType house) const
 	/*
 	**	Perform some equivalency fixups for the building existance flags.
 	*/
-	long flags = ActiveBScan;
-	int pre = type->Pre;
+	uint32_t flags = (uint32_t)ActiveBScan;		// 32 bits and unsigned, whatever "long" is
+	uint32_t pre = (uint32_t)type->Pre;
 	if (flags & STRUCTF_ADVANCED_POWER) flags |= STRUCTF_POWER;
 	if (flags & STRUCTF_HAND) flags |= STRUCTF_BARRACKS;
 	if (flags & STRUCTF_OBELISK) flags |= STRUCTF_ATOWER;
@@ -946,8 +946,8 @@ void HouseClass::AI(void)
 				}
 
 				if (obj) {
-					cell = XY_Cell (Map.MapCellX + Random_Pick(0, Map.MapCellWidth - 1),
-						Map.MapCellY + Random_Pick(0, Map.MapCellHeight - 1));
+					int ycell = Map.MapCellY + Random_Pick(0, Map.MapCellHeight - 1);	// first, whatever order the compiler picks for arguments
+					cell = XY_Cell (Map.MapCellX + Random_Pick(0, Map.MapCellWidth - 1), ycell);
 					if (!Scan_Place_Object(obj, cell)) {
 						delete obj;
 					}
@@ -3134,7 +3134,7 @@ void HouseClass::Detach(TARGET, bool )
 bool HouseClass::Does_Enemy_Building_Exist(StructType btype) const
 {
 	Validate();
-	int bflag = 1L << btype;
+	unsigned long bflag = STRUCT_BIT(btype);
 	for (HousesType index = HOUSE_FIRST; index < HOUSE_COUNT; index++) {
 		HouseClass * house = HouseClass::As_Pointer(index);
 

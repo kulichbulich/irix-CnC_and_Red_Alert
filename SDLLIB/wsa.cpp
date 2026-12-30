@@ -60,15 +60,15 @@ typedef struct {
 
 #pragma pack(push, 1)
 typedef struct {
-	unsigned short total_frames;
-	unsigned short pixel_x;
-	unsigned short pixel_y;
-	unsigned short pixel_width;
-	unsigned short pixel_height;
-	unsigned short largest_frame_size;
-	short	flags;
-	uint32_t frame0_offset;
-	uint32_t frame0_end;
+	le_uint16 total_frames;
+	le_uint16 pixel_x;
+	le_uint16 pixel_y;
+	le_uint16 pixel_width;
+	le_uint16 pixel_height;
+	le_uint16 largest_frame_size;
+	le_int16 flags;
+	le_uint32 frame0_offset;
+	le_uint32 frame0_end;
 	/* unsigned long data_seek_offset, unsigned short frame_size ... */
 } WSA_FileHeaderType;
 
@@ -392,7 +392,8 @@ bool Animate_Frame(void *handle, GraphicViewPortClass& view, int frame_number, i
 		direct_to_dest = false;
 	}
 	else {
-		frame_buffer	= (char *)view.Get_Offset();
+		view.Mark_Drawn(x_pixel, y_pixel, x_pixel + sys_header->pixel_width, y_pixel + sys_header->pixel_height);
+		frame_buffer	= (char *)view.Get_Pixels();
 		frame_buffer  += (y_pixel * dest_width) + x_pixel;
 		direct_to_dest	= true;
 	}
@@ -867,21 +868,20 @@ void Apply_XOR_Delta_To_Page_Or_Viewport(void *target, void *delta, int width, i
 static unsigned long Get_Resident_Frame_Offset( char *file_buffer, int frame )
 {
 	uint32_t frame0_size;
-	uint32_t *lptr;
+	uint32_t offset;
 
+	// The offsets are little-endian and lie at any address.
 	// If there is a frame 0, the calculate its size.
-	lptr = (uint32_t *) file_buffer;
-
-	if (*lptr) {
-		frame0_size = lptr[1] - *lptr;
+	if (hal_get_le32(file_buffer)) {
+		frame0_size = hal_get_le32(file_buffer + 4) - hal_get_le32(file_buffer);
 	} else {
 	 	frame0_size = 0;
 	}
 
 	// Return the offset into RAM for the frame.
-	lptr += frame;
-	if (*lptr)
-			return (*lptr - (frame0_size + WSA_FILE_HEADER_SIZE));
+	offset = hal_get_le32(file_buffer + frame * 4);
+	if (offset)
+			return (offset - (frame0_size + WSA_FILE_HEADER_SIZE));
 	else
 		return (0L);
 }
@@ -895,6 +895,7 @@ static unsigned long Get_File_Frame_Offset( int file_handle, int frame, int pale
 	if (Read_File(file_handle, (char *) &offset, sizeof(uint32_t)) != sizeof(uint32_t)) {
 		offset = 0L;
 	}
+	offset = hal_le32(offset);
 	offset += palette_adjust;
 	return( offset );
 }

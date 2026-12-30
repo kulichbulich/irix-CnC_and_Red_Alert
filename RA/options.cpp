@@ -72,6 +72,26 @@ char const * const OptionsClass::HotkeyName = "DOSHotkeys";
 #endif
 
 
+/*
+**	The file contains the virtual key codes of Windows, so that it can be shared with the
+**	original game. Early versions of this port wrote their own codes; these can be recognized
+**	by the modifier keys, which have no code above 223 in Windows.
+*/
+static KeyNumType Get_Key(INIClass const & ini, char const * section, char const * entry, KeyNumType defvalue)
+{
+	int code = ini.Get_Int(section, entry, -1);
+	if (code == -1) return(defvalue);
+
+	if (ini.Get_Int(section, "KeyForceMove1") >= 224 ||
+		ini.Get_Int(section, "KeyForceAttack1") >= 224 ||
+		ini.Get_Int(section, "KeySelect1") >= 224) {
+
+		return((KeyNumType)code);
+	}
+	return((KeyNumType)Key_From_Windows(code));
+}
+
+
 /***********************************************************************************************
  * OptionsClass::OptionsClass -- The default constructor for the options class.                *
  *                                                                                             *
@@ -594,55 +614,55 @@ void OptionsClass::Load_Settings(void)
 	SlowPalette = ini.Get_Bool(OPTIONS, "SlowPalette", SlowPalette);
 	IsPaletteScroll = ini.Get_Bool(OPTIONS, "PaletteScroll", IsPaletteScroll);
 
-	KeyForceMove1 = (KeyNumType)ini.Get_Int(HotkeyName, "KeyForceMove1", KeyForceMove1);
-	KeyForceMove2 = (KeyNumType)ini.Get_Int(HotkeyName, "KeyForceMove2", KeyForceMove2);
-	KeyForceAttack1 = (KeyNumType)ini.Get_Int(HotkeyName, "KeyForceAttack1", KeyForceAttack1);
-	KeyForceAttack2 = (KeyNumType)ini.Get_Int(HotkeyName, "KeyForceAttack2", KeyForceAttack2);
-	KeySelect1 = (KeyNumType)ini.Get_Int(HotkeyName, "KeySelect1", KeySelect1);
-	KeySelect2 = (KeyNumType)ini.Get_Int(HotkeyName, "KeySelect2", KeySelect2);
-	KeyScatter = (KeyNumType)ini.Get_Int(HotkeyName, "KeyScatter", KeyScatter);
-	KeyStop = (KeyNumType)ini.Get_Int(HotkeyName, "KeyStop", KeyStop);
-	KeyGuard = (KeyNumType)ini.Get_Int(HotkeyName, "KeyGuard", KeyGuard);
-	KeyNext = (KeyNumType)ini.Get_Int(HotkeyName, "KeyNext", KeyNext);
-	KeyPrevious = (KeyNumType)ini.Get_Int(HotkeyName, "KeyPrevious", KeyPrevious);
-	KeyFormation = (KeyNumType)ini.Get_Int(HotkeyName, "KeyFormation", KeyFormation);
-	KeyHome1 = (KeyNumType)ini.Get_Int(HotkeyName, "KeyHome1", KeyHome1);
-	KeyHome2 = (KeyNumType)ini.Get_Int(HotkeyName, "KeyHome2", KeyHome2);
-	KeyBase = (KeyNumType)ini.Get_Int(HotkeyName, "KeyBase", KeyBase);
-	KeyResign = (KeyNumType)ini.Get_Int(HotkeyName, "KeyResign", KeyResign);
-	KeyAlliance = (KeyNumType)ini.Get_Int(HotkeyName, "KeyAlliance", KeyAlliance);
-	KeyBookmark1 = (KeyNumType)ini.Get_Int(HotkeyName, "KeyBookmark1", KeyBookmark1);
-	KeyBookmark2 = (KeyNumType)ini.Get_Int(HotkeyName, "KeyBookmark2", KeyBookmark2);
-	KeyBookmark3 = (KeyNumType)ini.Get_Int(HotkeyName, "KeyBookmark3", KeyBookmark3);
-	KeyBookmark4 = (KeyNumType)ini.Get_Int(HotkeyName, "KeyBookmark4", KeyBookmark4);
-	KeySelectView =  (KeyNumType)ini.Get_Int(HotkeyName, "KeySelectView", KeySelectView);
-	KeyRepair =  (KeyNumType)ini.Get_Int(HotkeyName, "KeyRepairToggle", KeyRepair);
-	KeyRepairOn = (KeyNumType)ini.Get_Int(HotkeyName, "KeyRepairOn", KeyRepairOn);
-	KeyRepairOff = (KeyNumType)ini.Get_Int(HotkeyName, "KeyRepairOff", KeyRepairOff);
-	KeySell =  (KeyNumType)ini.Get_Int(HotkeyName, "KeySellToggle", KeySell);
-	KeySellOn = (KeyNumType)ini.Get_Int(HotkeyName, "KeySellOn", KeySellOn);
-	KeySellOff = (KeyNumType)ini.Get_Int(HotkeyName, "KeySellOff", KeySellOff);
-	KeyMap =  (KeyNumType)ini.Get_Int(HotkeyName, "KeyMapToggle", KeyMap);
-	KeySidebarUp =  (KeyNumType)ini.Get_Int(HotkeyName, "KeySidebarUp", KeySidebarUp);
-	KeySidebarDown =  (KeyNumType)ini.Get_Int(HotkeyName, "KeySidebarDown", KeySidebarDown);
-	KeyOption1 =  (KeyNumType)ini.Get_Int(HotkeyName, "KeyOption1", KeyOption1);
-	KeyOption2 =  (KeyNumType)ini.Get_Int(HotkeyName, "KeyOption2", KeyOption2);
-	KeyScrollLeft =  (KeyNumType)ini.Get_Int(HotkeyName, "KeyScrollLeft", KeyScrollLeft);
-	KeyScrollRight =  (KeyNumType)ini.Get_Int(HotkeyName, "KeyScrollRight", KeyScrollRight);
-	KeyScrollUp =  (KeyNumType)ini.Get_Int(HotkeyName, "KeyScrollUp", KeyScrollUp);
-	KeyScrollDown =  (KeyNumType)ini.Get_Int(HotkeyName, "KeyScrollDown", KeyScrollDown);
-	KeyQueueMove1 =  (KeyNumType)ini.Get_Int(HotkeyName, "KeyQueueMove1", KeyQueueMove1);
-	KeyQueueMove2 =  (KeyNumType)ini.Get_Int(HotkeyName, "KeyQueueMove2", KeyQueueMove2);
-	KeyTeam1 =  (KeyNumType)ini.Get_Int(HotkeyName, "KeyTeam1", KeyTeam1);
-	KeyTeam2 =  (KeyNumType)ini.Get_Int(HotkeyName, "KeyTeam2", KeyTeam2);
-	KeyTeam3 =  (KeyNumType)ini.Get_Int(HotkeyName, "KeyTeam3", KeyTeam3);
-	KeyTeam4 =  (KeyNumType)ini.Get_Int(HotkeyName, "KeyTeam4", KeyTeam4);
-	KeyTeam5 =  (KeyNumType)ini.Get_Int(HotkeyName, "KeyTeam5", KeyTeam5);
-	KeyTeam6 =  (KeyNumType)ini.Get_Int(HotkeyName, "KeyTeam6", KeyTeam6);
-	KeyTeam7 =  (KeyNumType)ini.Get_Int(HotkeyName, "KeyTeam7", KeyTeam7);
-	KeyTeam8 =  (KeyNumType)ini.Get_Int(HotkeyName, "KeyTeam8", KeyTeam8);
-	KeyTeam9 =  (KeyNumType)ini.Get_Int(HotkeyName, "KeyTeam9", KeyTeam9);
-	KeyTeam10 =  (KeyNumType)ini.Get_Int(HotkeyName, "KeyTeam10", KeyTeam10);
+	KeyForceMove1 = Get_Key(ini, HotkeyName, "KeyForceMove1", KeyForceMove1);
+	KeyForceMove2 = Get_Key(ini, HotkeyName, "KeyForceMove2", KeyForceMove2);
+	KeyForceAttack1 = Get_Key(ini, HotkeyName, "KeyForceAttack1", KeyForceAttack1);
+	KeyForceAttack2 = Get_Key(ini, HotkeyName, "KeyForceAttack2", KeyForceAttack2);
+	KeySelect1 = Get_Key(ini, HotkeyName, "KeySelect1", KeySelect1);
+	KeySelect2 = Get_Key(ini, HotkeyName, "KeySelect2", KeySelect2);
+	KeyScatter = Get_Key(ini, HotkeyName, "KeyScatter", KeyScatter);
+	KeyStop = Get_Key(ini, HotkeyName, "KeyStop", KeyStop);
+	KeyGuard = Get_Key(ini, HotkeyName, "KeyGuard", KeyGuard);
+	KeyNext = Get_Key(ini, HotkeyName, "KeyNext", KeyNext);
+	KeyPrevious = Get_Key(ini, HotkeyName, "KeyPrevious", KeyPrevious);
+	KeyFormation = Get_Key(ini, HotkeyName, "KeyFormation", KeyFormation);
+	KeyHome1 = Get_Key(ini, HotkeyName, "KeyHome1", KeyHome1);
+	KeyHome2 = Get_Key(ini, HotkeyName, "KeyHome2", KeyHome2);
+	KeyBase = Get_Key(ini, HotkeyName, "KeyBase", KeyBase);
+	KeyResign = Get_Key(ini, HotkeyName, "KeyResign", KeyResign);
+	KeyAlliance = Get_Key(ini, HotkeyName, "KeyAlliance", KeyAlliance);
+	KeyBookmark1 = Get_Key(ini, HotkeyName, "KeyBookmark1", KeyBookmark1);
+	KeyBookmark2 = Get_Key(ini, HotkeyName, "KeyBookmark2", KeyBookmark2);
+	KeyBookmark3 = Get_Key(ini, HotkeyName, "KeyBookmark3", KeyBookmark3);
+	KeyBookmark4 = Get_Key(ini, HotkeyName, "KeyBookmark4", KeyBookmark4);
+	KeySelectView =  Get_Key(ini, HotkeyName, "KeySelectView", KeySelectView);
+	KeyRepair =  Get_Key(ini, HotkeyName, "KeyRepairToggle", KeyRepair);
+	KeyRepairOn = Get_Key(ini, HotkeyName, "KeyRepairOn", KeyRepairOn);
+	KeyRepairOff = Get_Key(ini, HotkeyName, "KeyRepairOff", KeyRepairOff);
+	KeySell =  Get_Key(ini, HotkeyName, "KeySellToggle", KeySell);
+	KeySellOn = Get_Key(ini, HotkeyName, "KeySellOn", KeySellOn);
+	KeySellOff = Get_Key(ini, HotkeyName, "KeySellOff", KeySellOff);
+	KeyMap =  Get_Key(ini, HotkeyName, "KeyMapToggle", KeyMap);
+	KeySidebarUp =  Get_Key(ini, HotkeyName, "KeySidebarUp", KeySidebarUp);
+	KeySidebarDown =  Get_Key(ini, HotkeyName, "KeySidebarDown", KeySidebarDown);
+	KeyOption1 =  Get_Key(ini, HotkeyName, "KeyOption1", KeyOption1);
+	KeyOption2 =  Get_Key(ini, HotkeyName, "KeyOption2", KeyOption2);
+	KeyScrollLeft =  Get_Key(ini, HotkeyName, "KeyScrollLeft", KeyScrollLeft);
+	KeyScrollRight =  Get_Key(ini, HotkeyName, "KeyScrollRight", KeyScrollRight);
+	KeyScrollUp =  Get_Key(ini, HotkeyName, "KeyScrollUp", KeyScrollUp);
+	KeyScrollDown =  Get_Key(ini, HotkeyName, "KeyScrollDown", KeyScrollDown);
+	KeyQueueMove1 =  Get_Key(ini, HotkeyName, "KeyQueueMove1", KeyQueueMove1);
+	KeyQueueMove2 =  Get_Key(ini, HotkeyName, "KeyQueueMove2", KeyQueueMove2);
+	KeyTeam1 =  Get_Key(ini, HotkeyName, "KeyTeam1", KeyTeam1);
+	KeyTeam2 =  Get_Key(ini, HotkeyName, "KeyTeam2", KeyTeam2);
+	KeyTeam3 =  Get_Key(ini, HotkeyName, "KeyTeam3", KeyTeam3);
+	KeyTeam4 =  Get_Key(ini, HotkeyName, "KeyTeam4", KeyTeam4);
+	KeyTeam5 =  Get_Key(ini, HotkeyName, "KeyTeam5", KeyTeam5);
+	KeyTeam6 =  Get_Key(ini, HotkeyName, "KeyTeam6", KeyTeam6);
+	KeyTeam7 =  Get_Key(ini, HotkeyName, "KeyTeam7", KeyTeam7);
+	KeyTeam8 =  Get_Key(ini, HotkeyName, "KeyTeam8", KeyTeam8);
+	KeyTeam9 =  Get_Key(ini, HotkeyName, "KeyTeam9", KeyTeam9);
+	KeyTeam10 =  Get_Key(ini, HotkeyName, "KeyTeam10", KeyTeam10);
 
 
 #ifdef WIN32
@@ -755,55 +775,55 @@ void OptionsClass::Save_Settings (void)
 	ini.Put_Bool(OPTIONS, "IsScoreShuffle", IsScoreShuffle);
 	ini.Put_Bool(OPTIONS, "PaletteScroll", IsPaletteScroll);
 
-	ini.Put_Int(HotkeyName, "KeyForceMove1", KeyForceMove1);
-	ini.Put_Int(HotkeyName, "KeyForceMove2", KeyForceMove2);
-	ini.Put_Int(HotkeyName, "KeyForceAttack1", KeyForceAttack1);
-	ini.Put_Int(HotkeyName, "KeyForceAttack2", KeyForceAttack2);
-	ini.Put_Int(HotkeyName, "KeySelect1", KeySelect1);
-	ini.Put_Int(HotkeyName, "KeySelect2", KeySelect2);
-	ini.Put_Int(HotkeyName, "KeyScatter", KeyScatter);
-	ini.Put_Int(HotkeyName, "KeyStop", KeyStop);
-	ini.Put_Int(HotkeyName, "KeyGuard", KeyGuard);
-	ini.Put_Int(HotkeyName, "KeyNext", KeyNext);
-	ini.Put_Int(HotkeyName, "KeyPrevious", KeyPrevious);
-	ini.Put_Int(HotkeyName, "KeyFormation", KeyFormation);
-	ini.Put_Int(HotkeyName, "KeyHome1", KeyHome1);
-	ini.Put_Int(HotkeyName, "KeyHome2", KeyHome2);
-	ini.Put_Int(HotkeyName, "KeyBase", KeyBase);
-	ini.Put_Int(HotkeyName, "KeyResign", KeyResign);
-	ini.Put_Int(HotkeyName, "KeyAlliance", KeyAlliance);
-	ini.Put_Int(HotkeyName, "KeyBookmark1", KeyBookmark1);
-	ini.Put_Int(HotkeyName, "KeyBookmark2", KeyBookmark2);
-	ini.Put_Int(HotkeyName, "KeyBookmark3", KeyBookmark3);
-	ini.Put_Int(HotkeyName, "KeyBookmark4", KeyBookmark4);
-	ini.Put_Int(HotkeyName, "KeySelectView", KeySelectView);
-	ini.Put_Int(HotkeyName, "KeyRepairToggle", KeyRepair);
-	ini.Put_Int(HotkeyName, "KeyRepairOn", KeyRepairOn);
-	ini.Put_Int(HotkeyName, "KeyRepairOff", KeyRepairOff);
-	ini.Put_Int(HotkeyName, "KeySellToggle", KeySell);
-	ini.Put_Int(HotkeyName, "KeySellOn", KeySellOn);
-	ini.Put_Int(HotkeyName, "KeySellOff", KeySellOff);
-	ini.Put_Int(HotkeyName, "KeyMapToggle", KeyMap);
-	ini.Put_Int(HotkeyName, "KeySidebarUp", KeySidebarUp);
-	ini.Put_Int(HotkeyName, "KeySidebarDown", KeySidebarDown);
-	ini.Put_Int(HotkeyName, "KeyOption1", KeyOption1);
-	ini.Put_Int(HotkeyName, "KeyOption2", KeyOption2);
-	ini.Put_Int(HotkeyName, "KeyScrollLeft", KeyScrollLeft);
-	ini.Put_Int(HotkeyName, "KeyScrollRight", KeyScrollRight);
-	ini.Put_Int(HotkeyName, "KeyScrollUp", KeyScrollUp);
-	ini.Put_Int(HotkeyName, "KeyScrollDown", KeyScrollDown);
-	ini.Put_Int(HotkeyName, "KeyQueueMove1", KeyQueueMove1);
-	ini.Put_Int(HotkeyName, "KeyQueueMove2", KeyQueueMove2);
-	ini.Put_Int(HotkeyName, "KeyTeam1", KeyTeam1);
-	ini.Put_Int(HotkeyName, "KeyTeam2", KeyTeam2);
-	ini.Put_Int(HotkeyName, "KeyTeam3", KeyTeam3);
-	ini.Put_Int(HotkeyName, "KeyTeam4", KeyTeam4);
-	ini.Put_Int(HotkeyName, "KeyTeam5", KeyTeam5);
-	ini.Put_Int(HotkeyName, "KeyTeam6", KeyTeam6);
-	ini.Put_Int(HotkeyName, "KeyTeam7", KeyTeam7);
-	ini.Put_Int(HotkeyName, "KeyTeam8", KeyTeam8);
-	ini.Put_Int(HotkeyName, "KeyTeam9", KeyTeam9);
-	ini.Put_Int(HotkeyName, "KeyTeam10", KeyTeam10);
+	ini.Put_Int(HotkeyName, "KeyForceMove1", Key_To_Windows(KeyForceMove1));
+	ini.Put_Int(HotkeyName, "KeyForceMove2", Key_To_Windows(KeyForceMove2));
+	ini.Put_Int(HotkeyName, "KeyForceAttack1", Key_To_Windows(KeyForceAttack1));
+	ini.Put_Int(HotkeyName, "KeyForceAttack2", Key_To_Windows(KeyForceAttack2));
+	ini.Put_Int(HotkeyName, "KeySelect1", Key_To_Windows(KeySelect1));
+	ini.Put_Int(HotkeyName, "KeySelect2", Key_To_Windows(KeySelect2));
+	ini.Put_Int(HotkeyName, "KeyScatter", Key_To_Windows(KeyScatter));
+	ini.Put_Int(HotkeyName, "KeyStop", Key_To_Windows(KeyStop));
+	ini.Put_Int(HotkeyName, "KeyGuard", Key_To_Windows(KeyGuard));
+	ini.Put_Int(HotkeyName, "KeyNext", Key_To_Windows(KeyNext));
+	ini.Put_Int(HotkeyName, "KeyPrevious", Key_To_Windows(KeyPrevious));
+	ini.Put_Int(HotkeyName, "KeyFormation", Key_To_Windows(KeyFormation));
+	ini.Put_Int(HotkeyName, "KeyHome1", Key_To_Windows(KeyHome1));
+	ini.Put_Int(HotkeyName, "KeyHome2", Key_To_Windows(KeyHome2));
+	ini.Put_Int(HotkeyName, "KeyBase", Key_To_Windows(KeyBase));
+	ini.Put_Int(HotkeyName, "KeyResign", Key_To_Windows(KeyResign));
+	ini.Put_Int(HotkeyName, "KeyAlliance", Key_To_Windows(KeyAlliance));
+	ini.Put_Int(HotkeyName, "KeyBookmark1", Key_To_Windows(KeyBookmark1));
+	ini.Put_Int(HotkeyName, "KeyBookmark2", Key_To_Windows(KeyBookmark2));
+	ini.Put_Int(HotkeyName, "KeyBookmark3", Key_To_Windows(KeyBookmark3));
+	ini.Put_Int(HotkeyName, "KeyBookmark4", Key_To_Windows(KeyBookmark4));
+	ini.Put_Int(HotkeyName, "KeySelectView", Key_To_Windows(KeySelectView));
+	ini.Put_Int(HotkeyName, "KeyRepairToggle", Key_To_Windows(KeyRepair));
+	ini.Put_Int(HotkeyName, "KeyRepairOn", Key_To_Windows(KeyRepairOn));
+	ini.Put_Int(HotkeyName, "KeyRepairOff", Key_To_Windows(KeyRepairOff));
+	ini.Put_Int(HotkeyName, "KeySellToggle", Key_To_Windows(KeySell));
+	ini.Put_Int(HotkeyName, "KeySellOn", Key_To_Windows(KeySellOn));
+	ini.Put_Int(HotkeyName, "KeySellOff", Key_To_Windows(KeySellOff));
+	ini.Put_Int(HotkeyName, "KeyMapToggle", Key_To_Windows(KeyMap));
+	ini.Put_Int(HotkeyName, "KeySidebarUp", Key_To_Windows(KeySidebarUp));
+	ini.Put_Int(HotkeyName, "KeySidebarDown", Key_To_Windows(KeySidebarDown));
+	ini.Put_Int(HotkeyName, "KeyOption1", Key_To_Windows(KeyOption1));
+	ini.Put_Int(HotkeyName, "KeyOption2", Key_To_Windows(KeyOption2));
+	ini.Put_Int(HotkeyName, "KeyScrollLeft", Key_To_Windows(KeyScrollLeft));
+	ini.Put_Int(HotkeyName, "KeyScrollRight", Key_To_Windows(KeyScrollRight));
+	ini.Put_Int(HotkeyName, "KeyScrollUp", Key_To_Windows(KeyScrollUp));
+	ini.Put_Int(HotkeyName, "KeyScrollDown", Key_To_Windows(KeyScrollDown));
+	ini.Put_Int(HotkeyName, "KeyQueueMove1", Key_To_Windows(KeyQueueMove1));
+	ini.Put_Int(HotkeyName, "KeyQueueMove2", Key_To_Windows(KeyQueueMove2));
+	ini.Put_Int(HotkeyName, "KeyTeam1", Key_To_Windows(KeyTeam1));
+	ini.Put_Int(HotkeyName, "KeyTeam2", Key_To_Windows(KeyTeam2));
+	ini.Put_Int(HotkeyName, "KeyTeam3", Key_To_Windows(KeyTeam3));
+	ini.Put_Int(HotkeyName, "KeyTeam4", Key_To_Windows(KeyTeam4));
+	ini.Put_Int(HotkeyName, "KeyTeam5", Key_To_Windows(KeyTeam5));
+	ini.Put_Int(HotkeyName, "KeyTeam6", Key_To_Windows(KeyTeam6));
+	ini.Put_Int(HotkeyName, "KeyTeam7", Key_To_Windows(KeyTeam7));
+	ini.Put_Int(HotkeyName, "KeyTeam8", Key_To_Windows(KeyTeam8));
+	ini.Put_Int(HotkeyName, "KeyTeam9", Key_To_Windows(KeyTeam9));
+	ini.Put_Int(HotkeyName, "KeyTeam10", Key_To_Windows(KeyTeam10));
 
 	/*
 	**	Write the INI data out to a file.

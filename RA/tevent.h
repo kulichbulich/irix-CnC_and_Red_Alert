@@ -134,7 +134,15 @@ struct TEventClass {
 		UnitType					Unit;			// Used for unit type checking.
 		InfantryType			Infantry;	//	Used for infantry type checking.
 		AircraftType			Aircraft;	// Used for aircraft type checking.
+#if HAL_BIG_ENDIAN
+		// Value is what gets read from the scenario, this is its low byte.
+		struct {
+			char				Unused[sizeof(int32_t) - sizeof(HousesType)];
+			HousesType		House;
+		};
+#else
 		HousesType				House;		// Used for house specific events.
+#endif
 		long	Value;							// Used for other events that need data.
 	} Data;
 
