@@ -66,10 +66,26 @@ The input arrives in real time here, so the parts are not exactly the same in ea
 1. **Only what has changed is copied and displayed.** Every function that draws reports the area (`GraphicBufferClass::Mark`, `SDLLIB/display.cpp`). The copy from `HidPage` to the window compares only these tiles of 16x16 pixels, and the backend gets a list of rectangles. This works on all systems and is most of the gain.
 2. **OpenGL in colour index mode** (`hal/sdl3/sdl3_x11gl.c`, IRIX only). The graphics hardware reads the 8-bit pixels from memory and enlarges them. When the window opens or its size changes, the backend measures three pictures with OpenGL and three with X11, and uses the faster way. `HAL_VIDEO=gl` or `surface` selects one of them.
 3. **Mouse pointers are kept** (`hal/common/cursors.c`). While scrolling the game changes the pointer several times in a frame, and each change made a new one.
-4. **Compiler flags**: `-O3 -funroll-loops -mno-shared` and link time optimisation, 8 to 15 % less time. They are in `cmake/toolchains/irix-n32.cmake`. `-march=mips4` makes no measurable difference (1 to 2 % slower, but two runs of one program differ by up to 3 %), so one program serves all machines. Its main gain is the multiply-add for floating point, which the game hardly uses: only 0.3 % of the instructions are new ones, nearly all conditional moves, and the loops of SHA-1, the movies and the enlarging have none.
+4. **Compiler flags**: `-O3 -funroll-loops -mno-shared` and link time optimisation (LTO), 13 to 15 % less time than with `-O2`; see [Compiler flags](#compiler-flags). They are in `cmake/toolchains/irix-n32.cmake`. `-march=mips4` makes no measurable difference (1 to 2 % slower, but two runs of one program differ by up to 3 %), so one program serves all machines. Its main gain is the multiply-add for floating point, which the game hardly uses: only 0.3 % of the instructions are new ones, nearly all conditional moves, and the loops of SHA-1, the movies and the enlarging have none.
 5. **SHA-1**, the check of the MIX files at the start, takes half the time (`RA/sha.cpp`). `Buffer_Frame_To_Page`, which draws the sprites, takes 12 % less.
 
 One fault was found on the way: on big-endian machines a trigger of a mission read a wrong house, speech or flag (`RA/tevent.h`, `RA/taction.h`), so a mission could run differently from the one on a PC.
+
+## Compiler flags
+
+The same program and the same script with three sets of flags, in seconds. The first two rows are the sum of the three parts of the script, the last one is the time before them: loading, movies and menus with the display off.
+
+| | `-O2` | `-O3 -funroll-loops -mno-shared` | the same with LTO | LTO alone |
+|---|---|---|---|---|
+| Window 1x | 10.47 | 10.31 | **9.13** | -11.5 % |
+| Whole screen 2x | 12.06 | 11.79 | **10.54** | -10.6 % |
+| Loading | 13.41 | 11.90 | **11.39** | -4.3 % |
+
+The versions with and without LTO ran twice in each mode, in both orders; two runs of one version differ by about 1 %. `-O2` ran once in each mode, so the 1.5 to 2 % between the first two columns are close to the noise.
+
+- **LTO helps the game logic.** In the profile its C++ functions take 5.5 s instead of 7.2 s. They call many small functions of other source files, such as `HouseClass::As_Pointer`, and only LTO can inline those.
+- **LTO does not help the loops over pixels and data.** SHA-1, `UnVQ_4x4`, `LCW_Uncompress` and `Buffer_Frame_To_Page` take the same time with and without it.
+- **Loading gains more from the other flags** (11 %), because it consists mostly of such loops.
 
 ## Where the rest goes
 
@@ -99,6 +115,8 @@ cmake --build build.irix-bench -j8 --target rasdl
 # on the O2, without a login during the measurement
 HAL_SCRIPT=bench.script ./rasdl -SEED1234 -CD<directory with the data>
 ```
+
+Use the same `REDALERT.INI` for all runs: other settings change the number of pictures. Compare only runs that report the same numbers.
 
 `bench` reads the same scripts as the `null` backend and has more commands: `draw 0` and `draw 1` switch the display off and on, `mark <name>` prints the time since the last mark, `sh <command>` runs a program. Movies and loading are best passed with the display off.
 
