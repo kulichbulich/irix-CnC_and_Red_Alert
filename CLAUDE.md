@@ -27,11 +27,11 @@ cmake -Bbuild.mips -DCMAKE_TOOLCHAIN_FILE=cmake/toolchains/mips-linux-gnu.cmake 
 cmake -Bbuild.check -DHAL_BACKEND=null -DCMAKE_CXX_FLAGS=-DCHECK_DRAWN
 
 ctest --test-dir build --output-on-failure  # unit tests; they need no game data and no display
-ctest --test-dir build -R sdllib            # one of hal, sdllib, tech
+ctest --test-dir build -R sdllib            # one of hal, sdllib, tech, tdini
 ```
 
 - `/build` and `/build.*` are gitignored; use those names for build trees.
-- `tests/` covers the HAL, the code that replaced assembly in `SDLLIB`, and RA's `tech` library. The expected values come from the original assembly or tables, not from the C++ code. There is no linter. CI builds Linux (gcc, clang), macOS and Windows (MSVC) and runs the tests, also headless with AddressSanitizer. The build prints many warnings from the old code.
+- `tests/` covers the HAL, the code that replaced assembly in `SDLLIB`, RA's `tech` library and the INI reader of TD. The expected values come from the original assembly or tables, not from the C++ code. There is no linter. CI builds Linux (gcc, clang), macOS and Windows (MSVC) and runs the tests, also headless with AddressSanitizer. The build prints many warnings from the old code.
 - Keep the compiler flags of the top `CMakeLists.txt`: the old code relies on signed `char`, wrapping integers, aliasing, and on `operator new`/`delete` leaving `IsActive` in the memory (`-fno-lifetime-dse`).
 - Source files are listed explicitly in each `CMakeLists.txt`; a new file must be added there. `RA/` contains about 40 `.cpp` files that are not built (`winstub.cpp`, `keyframe.cpp`, `rand.cpp`, …), so check the list before editing or trusting a file.
 

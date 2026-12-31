@@ -15,6 +15,11 @@ add_game_test(tech tech)
 # the decompression that both games and SDLLIB use
 target_sources(test_sdllib PRIVATE ../RA/lcwuncmp.cpp ../RA/2keyfbuf.cpp)
 target_sources(test_tech PRIVATE ../RA/lcwuncmp.cpp)
+# the INI reader of Tiberian Dawn; its headers are those of the whole game
+add_game_test(tdini port sdllib vqa32)
+target_sources(test_tdini PRIVATE ../TD/profile.cpp ../TD/support.cpp)
+target_compile_definitions(test_tdini PRIVATE PORTABLE=1 TD=1)
+target_include_directories(test_tdini PRIVATE ../RA)
 
 # Measures how long the backend takes to display pictures; needs a display.
 add_executable(display_bench EXCLUDE_FROM_ALL display_bench.cpp)

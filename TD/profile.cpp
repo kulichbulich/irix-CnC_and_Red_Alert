@@ -204,7 +204,8 @@ bool WWWritePrivateProfileInt(char const *section, char const *entry, int value,
  * WARNINGS:                                                                                   *
  *      On the PC, the "\n" (10) is translated to "\r\n" (13,10) when it's written             *
  *      to disk. This routine must take this into consideration, by searching                  *
- *      for \n when scanning backward, and for \r when scanning forward.                       *
+ *      for \n when scanning backward, and for either one when scanning forward: a file that   *
+ *      was edited on a Unix system has only the \n.                                           *
  *                                                                                             *
  * HISTORY:                                                                                    *
  *   08/05/1992 JLB : Created.                                                                 *
@@ -373,11 +374,11 @@ char * WWGetPrivateProfileString(char const *section, char const *entry, char co
 						workptr = strchr(workptr, '=');			// find '='
 
 						/*
-						** 'altworkptr' = next newline; \r is used here since we're
-						** scanning forward!
+						** 'altworkptr' = next newline, or the end of the file; \r comes
+						** first since we're scanning forward, but it can be missing.
 						*/
 						if (workptr) {
-							altworkptr = strchr(workptr, '\r');	// find next newline
+							altworkptr = workptr + strcspn(workptr, "\r\n");	// find next newline
 						}
 
 						/*
@@ -402,6 +403,9 @@ char * WWGetPrivateProfileString(char const *section, char const *entry, char co
 								return(retval);
 
 							workptr++;									// Skip the whitespace
+						}
+						if (workptr >= altworkptr) {				// the same at the end of the file
+							return(retval);
 						}
 
 						/*
@@ -615,12 +619,15 @@ bool WWWritePrivateProfileString(char const *section, char const *entry, char co
 		**	of this line
 		*/
 		eol = strcspn(offset, "\n");
+		if (offset[eol] == '\n') {		// missing if this is the end of the file
+			eol++;
+		}
 
 		/*
 		**	Erase the entry by strcpy'ing the entire INI file over this entry
 		*/
 		if (eol) {
-			memmove(offset, offset + eol + 1, strlen(offset + eol + 1) + 1);
+			memmove(offset, offset + eol, strlen(offset + eol) + 1);
 		}
 	} else {
 
