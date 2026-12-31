@@ -61,7 +61,7 @@ static NET_Address *Address(const uint8_t host[4])
 	KeptAddress *oldest = &Kept[0];
 	NET_Address *address;
 	char text[16];
-	int i;
+	int i, waited;
 
 	Clock++;
 	for (i = 0; i < KEPT_ADDRESSES; i++) {
@@ -82,7 +82,14 @@ static NET_Address *Address(const uint8_t host[4])
 	if (!address) {
 		return NULL;
 	}
-	if (NET_WaitUntilResolved(address, RESOLVE_TIMEOUT_MS) != NET_SUCCESS) {
+	/*
+	** Not NET_WaitUntilResolved: on IRIX (seen in the iris emulator) one of three
+	** games hung in it. The thread library did not wake the main thread any more.
+	*/
+	for (waited = 0; NET_GetAddressStatus(address) == NET_WAITING && waited < RESOLVE_TIMEOUT_MS; waited++) {
+		SDL_Delay(1);
+	}
+	if (NET_GetAddressStatus(address) != NET_SUCCESS) {
 		NET_UnrefAddress(address);
 		return NULL;
 	}
