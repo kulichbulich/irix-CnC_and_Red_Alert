@@ -5,9 +5,9 @@
 #   scripts/build-sdl3.sh host <sources> [<prefix>]
 #
 # <sources> is a directory with the checkouts SDL, SDL_net and SDL_mixer.
-# For IRIX they have to be the forks with the IRIX port (branch "irix" of
-# github.com/kulichbulich/SDL, SDL_net and SDL_mixer), and the cross compiler
-# must be in PATH or named by IRIX_GCC_PREFIX.
+# For IRIX they have to be the forks with the IRIX port from github.com/kulichbulich
+# (branch "SDL3-irix" of SDL, "irix" of SDL_net and SDL_mixer), and the cross
+# compiler must be in PATH or named by IRIX_GCC_PREFIX.
 #
 # The libraries go to <prefix>, by default build.sdl3-irix or build.sdl3-host
 # in this tree. Give that directory to the build of the games:

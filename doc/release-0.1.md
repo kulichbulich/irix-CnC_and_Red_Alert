@@ -51,7 +51,7 @@ A network game of Red Alert between the O2 and a Linux PC, with four computer pl
 
 ### Rebuilding this release
 
-GCC 16.2.0 from [SGI_Toolchain](https://github.com/kulichbulich/SGI_Toolchain) (16.2.0-3); SDL at `dfa2e49`, SDL_net at `0616014` and SDL_mixer at `f5926e7` of the branches `irix` in kulichbulich's forks:
+GCC 16.2.0 from [SGI_Toolchain](https://github.com/kulichbulich/SGI_Toolchain) (16.2.0-3); SDL at `dfa2e49` of the branch `SDL3-irix`, SDL_net at `0616014` and SDL_mixer at `f5926e7` of the branches `irix` in kulichbulich's forks:
 
 ```sh
 git clone --branch 0.1 https://github.com/kulichbulich/irix-CnC_and_Red_Alert.git

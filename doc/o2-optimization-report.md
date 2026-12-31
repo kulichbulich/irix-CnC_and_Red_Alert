@@ -27,7 +27,7 @@ The game displays 28 pictures per second when the map is at rest, so it has abou
 ## 2. The machine and the program
 
 - SGI O2, R5000 at 200 MHz (rev. 2.1), 32 KB + 32 KB first-level and 1 MB second-level cache, 256 MB, CRM graphics ("CRIME"), IRIX 6.5.22, X server with an 8-bit PseudoColor desktop at 1280x1024.
-- GCC 16.2.0 cross compiler, n32 ABI, big-endian, `-march=mips3`. SDL 3, SDL_net and SDL_mixer are the `irix` branches of the kulichbulich forks, linked statically.
+- GCC 16.2.0 cross compiler, n32 ABI, big-endian, `-march=mips3`. SDL 3 is the branch `SDL3-irix`, SDL_net and SDL_mixer are the `irix` branches of the kulichbulich forks, all linked statically.
 - Red Alert (`rasdl`), 640x400 in 8 bits with a palette. Tiberian Dawn (`tdsdl`) uses the same display code. When this was measured it had been built but never run; section 11 has what followed.
 
 Numbers that explain most decisions, for one picture of 640x400 8-bit pixels (256000 bytes):

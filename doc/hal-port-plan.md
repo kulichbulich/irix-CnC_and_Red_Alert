@@ -23,7 +23,7 @@ Names: **RA** = Red Alert (`RA/`, `rasdl`). **TD** = Tiberian Dawn, the first Co
 
 Not part of this plan: Westwood Online / WChat, new game features, portable save games between machines.
 
-Changed on 2026-12-30: the IRIX version uses SDL3 (the `irix` branches of the SDL, SDL_net and SDL_mixer forks, SDL 3.5), not SDL2. The HAL therefore has a third backend, `hal/sdl3`. The SDL2 backend stays for the other systems.
+Changed on 2026-12-30: the IRIX version uses SDL3 (SDL 3.5 from the branch `SDL3-irix` of the SDL fork, and the `irix` branches of the SDL_net and SDL_mixer forks), not SDL2. The HAL therefore has a third backend, `hal/sdl3`. The SDL2 backend stays for the other systems.
 
 ## Where the code stands
 
@@ -187,7 +187,7 @@ Tools: unit tests under `qemu-mips-static`, `-fsanitize=alignment,undefined` on 
 
 ### Phase 5: IRIX (medium)
 
-- Script that provides the three SDL libraries: `scripts/build-sdl3.sh`, from the `irix` branches of the SDL3 forks. (The first plan was the patched SDL2 fork from `opentyrian-sgi`.)
+- Script that provides the three SDL libraries: `scripts/build-sdl3.sh`, from the branches `SDL3-irix` (SDL) and `irix` (SDL_net, SDL_mixer) of the SDL3 forks. (The first plan was the patched SDL2 fork from `opentyrian-sgi`.)
 - Link libstdc++ and libgcc statically; check the binary with `check-target-symbols.sh`, because IRIX reports missing functions only at run time.
 - Bring-up order: `null` backend, then video, input, sound, network; first in the iris emulator, then on the O2 (R10000 and R5000).
 - Display path for 8-bit screens: draw palette indices directly into the window surface. See the estimate below.
@@ -301,6 +301,6 @@ The 8-bit path is therefore required on IRIX, and it is why the HAL hands out an
 | RA data (`REDALERT.MIX`, `MAIN1.MIX`-`MAIN4.MIX`) | available, start-up verified |
 | TD data | DOS version: available, runs with `LORES`. Windows version (`CCLOCAL.MIX`, `UPDATE.MIX`, ...): **missing**, needed for the 640x400 version |
 | SDL2_net 2.2.0, SDL2_mixer 2.8.0, `g++-mips-linux-gnu` 12.4, `qemu-mips-static` | installed |
-| SDL 3.5, SDL3_net and SDL3_mixer for IRIX (the `irix` branches of the forks), GCC 16.2 for IRIX (`SGI_Toolchain`), the iris emulator | available |
+| SDL 3.5, SDL3_net and SDL3_mixer for IRIX (the branch `SDL3-irix` of the SDL fork, `irix` of the other two), GCC 16.2 for IRIX (`SGI_Toolchain`), the iris emulator | available |
 | Linux and IRIX in one network game | confirmed |
 | TCP / Westwood Chat | confirmed: dropped |
