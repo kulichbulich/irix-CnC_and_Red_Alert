@@ -13,7 +13,7 @@ add_game_test(sdllib sdllib)
 set_tests_properties(sdllib PROPERTIES ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_VIDEO_DRIVER=dummy")
 add_game_test(tech tech)
 # the decompression that both games and SDLLIB use
-target_sources(test_sdllib PRIVATE ../RA/lcwuncmp.cpp)
+target_sources(test_sdllib PRIVATE ../RA/lcwuncmp.cpp ../RA/2keyfbuf.cpp)
 target_sources(test_tech PRIVATE ../RA/lcwuncmp.cpp)
 
 # Measures how long the backend takes to display pictures; needs a display.

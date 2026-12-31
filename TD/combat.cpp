@@ -86,7 +86,7 @@ int Modify_Damage(int damage, WarheadType warhead, ArmorType armor, int distance
 	*/
 	if (damage) {
 //		if (distance < 0x0010) damage *= 2;			// Double damage for direct hits.
-		distance >>= whead->SpreadFactor;
+		distance >>= whead->SpreadFactor & 31;		// 255 is 31, as on x86.
 		distance = Bound(distance, 0, 16);
 		damage >>= distance;
 	}

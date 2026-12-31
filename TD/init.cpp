@@ -1605,15 +1605,16 @@ bool Select_Game(bool fade)
 	** back a recording, init the Seed to a random value.
 	*/
 	if (GameToPlay == GAME_NORMAL && !PlaybackGame) {
-		randomize();
-		Seed = rand();
-	}
-
-	/*
-	** If user has specified a desired random number seed, use it for multiplayer games
-	*/
-	if (CustomSeed != 0) {
-		Seed = CustomSeed;
+		/*
+		** If user has specified a desired random number seed, use it. In a multiplayer
+		** game the host does it: all players must have the same one.
+		*/
+		if (CustomSeed != 0) {
+			Seed = CustomSeed;
+		} else {
+			randomize();
+			Seed = rand();
+		}
 	}
 
 	/*
@@ -2400,9 +2401,12 @@ bool Parse_Command_Line(int argc, char *argv[])
 			MPlayerSolo = true;
 			continue;
 		}
+#endif
 
+#if defined(CHEAT_KEYS) || defined(PORTABLE)
 		/*
-		**	Specify the random number seed (for debugging)
+		**	Specify the random number seed (for debugging). The port has it in every
+		**	build, so that a test can repeat a game.
 		*/
 		if (strstr(string, "-SEED")) {
 			CustomSeed = (unsigned short)(atoi(string + strlen("-SEED")));

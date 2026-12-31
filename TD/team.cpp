@@ -493,7 +493,15 @@ void TeamClass::AI(void)
 
 				case TMISSION_MOVE:
 				case TMISSION_UNLOAD:
-					Assign_Mission_Target(::As_Target((CELL)Waypoint[mission->Argument]));
+					/*
+					**	The cargo plane of an airstrip has the building as argument instead of
+					**	the number of a waypoint (see BuildingClass::Exit_Object).
+					*/
+					if ((unsigned)mission->Argument < WAYPT_COUNT) {
+						Assign_Mission_Target(::As_Target((CELL)Waypoint[mission->Argument]));
+					} else {
+						Assign_Mission_Target(mission->Argument);
+					}
 					break;
 
 				case TMISSION_ATTACKTARCOM:

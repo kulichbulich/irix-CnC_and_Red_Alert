@@ -235,7 +235,9 @@ void DisplayClass::One_Time(void)
 					Mem_Copy(FadingShade, RemapTables[hindex][fade], 256);
 					break;
 			}
-			Mem_Copy(&RemapTables[hindex][fade][((int)hindex+11)*16], &RemapTables[hindex][fade][(0+11)*16], 16);
+			if ((int)hindex+11 < 16) {		// The multiplayer houses have no colors of their own here.
+				Mem_Copy(&RemapTables[hindex][fade][((int)hindex+11)*16], &RemapTables[hindex][fade][(0+11)*16], 16);
+			}
 		}
 	}
 }
@@ -1512,7 +1514,7 @@ int DisplayClass::Cell_Shadow(CELL cell)
 		if (value == -2) {
 			index = 0;
 			cellptr--;
-			if (cellptr->IsMapped) index |= 0x08;
+			if (cell > MAP_CELL_W && cellptr->IsMapped) index |= 0x08;	// There is no cell before the first one.
 			cellptr += MAP_CELL_W*2;
 			if (cellptr->IsMapped) index |= 0x04;
 			cellptr += 2;

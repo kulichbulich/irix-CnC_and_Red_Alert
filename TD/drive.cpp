@@ -1225,6 +1225,7 @@ bool DriveClass::Start_Of_Move(void)
 void DriveClass::AI(void)
 {
 	FootClass::AI();
+	if (!IsActive) return;		// The unit was destroyed.
 
 	/*
 	**	If the unit is following a track, then continue

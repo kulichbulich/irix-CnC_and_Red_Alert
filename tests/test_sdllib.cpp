@@ -8,6 +8,7 @@
 #include "wwstd.h"
 #include "gbuffer.h"
 #include "misc.h"
+#include "shape.h"
 #include "timer.h"
 #include "ww_win.h"
 #include "keyboard.h"
@@ -17,6 +18,13 @@
 // what the library expects from the game
 WinTimerClass *WindowsTimer = NULL;
 void App_Event_Handler(const HalEvent &) {}
+
+// 2keyfbuf.cpp, which draws the sprites, and what it expects from 2keyfram.cpp
+extern "C" long Buffer_Frame_To_Page(int x, int y, int w, int h, void *src, GraphicViewPortClass &dest, int flags, ...);
+extern "C" char *BigShapeBufferStart = NULL;
+extern "C" char *TheaterShapeBufferStart = NULL;
+extern "C" bool UseBigShapeBuffer = false;
+extern "C" bool UseOldShapeDraw = false;
 
 #include "../RA/dtable.cpp"
 #include "../RA/itable.cpp"
@@ -254,6 +262,40 @@ static void Test_Window_Scale()
         CHECK(!Set_Window_Scale(bad[i]));
 }
 
+// The effect of cloaked units takes its colors from pixels near by.
+static void Test_Predator()
+{
+    // BFPredTable of 2keyfbuf.asm, and BFPredNegTable, which counts from the next line
+    static const int right[] = {1, 3, 2, 5, 2, 3, 4, 1};
+    static const int left[] = {-1, -3, -2, -5, -2, -4, -3, -1};
+    const int width = 16, height = 6, w = 8, x = 4, y = 2;
+
+    for(int offset = -9; offset <= 9; offset++)
+    {
+        uint8_t pixels[height * width], shape[w];
+        for(int i = 0; i < width * height; i++)
+            pixels[i] = i;
+        memset(shape, 200, sizeof(shape));
+
+        GraphicBufferClass screen(width, height, pixels, sizeof(pixels));
+        Buffer_Frame_To_Page(x, y, w, 1, shape, screen, SHAPE_PREDATOR | SHAPE_TRANS, offset);
+
+        for(int i = 0; i < width * height; i++)
+        {
+            int expected = i, column = i - (y * width + x);
+            if(column >= 0 && column < w)
+                expected += offset < 0 ? width + left[(column - offset) % 8] : right[(column + offset) % 8];
+            CHECK_EQUAL(pixels[i], expected);
+        }
+
+        // nothing is read behind the last line
+        for(int i = 0; i < width * height; i++)
+            pixels[i] = i;
+        Buffer_Frame_To_Page(width - w, height - 1, w, 1, shape, screen, SHAPE_PREDATOR | SHAPE_TRANS, offset);
+        CHECK_EQUAL(pixels[height * width - 1], width * height - 1);
+    }
+}
+
 // A Blit of the whole hidden buffer copies only what was drawn to since the last one.
 static void Test_Copy_To_Window()
 {
@@ -328,6 +370,7 @@ int main()
     Test_Keys();
     Test_Audio();
     Test_Drawing();
+    Test_Predator();
     Test_Window_Scale();
     Test_Copy_To_Window();
     return Test_Result();

@@ -689,6 +689,7 @@ void AircraftClass::AI(void)
 	}
 
 	FootClass::AI();
+	if (!IsActive) return;		// The aircraft was destroyed.
 
 	/*
 	**	A Mission change can always occur if the aircraft is landed or flying.

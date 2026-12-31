@@ -272,7 +272,7 @@ bool FootClass::Unravel_Loop(PathType * path, CELL &cell, FacingType &dir, int s
 #ifdef TEST
 		path->Overlap[curr_pos >> 5] &= ~(1 << ((curr_pos & 31)));
 #else
-		path->Overlap[curr_pos >> 5] &= ~(1 << ((curr_pos & 31) - 1));
+		path->Overlap[curr_pos >> 5] &= ~(1 << ((curr_pos - 1) & 31));
 #endif
 
 		/*
@@ -315,7 +315,7 @@ bool FootClass::Register_Cell(PathType * path, CELL cell, FacingType dir, int co
 #ifdef TEST
 	int	bit  = (cell & 31);
 #else
-	int	bit  = (cell & 31) - 1;
+	int	bit  = (cell - 1) & 31;
 #endif
 
 	/*
@@ -338,7 +338,7 @@ bool FootClass::Register_Cell(PathType * path, CELL cell, FacingType dir, int co
 #ifdef TEST
 			path->Overlap[pos >> 5] &= ~(1 << ((pos & 31)));
 #else
-			path->Overlap[pos >> 5] &= ~(1 << ((pos & 31) - 1));
+			path->Overlap[pos >> 5] &= ~(1 << ((pos - 1) & 31));
 #endif
 			path->Length--;
 		} else {
@@ -393,7 +393,7 @@ bool FootClass::Register_Cell(PathType * path, CELL cell, FacingType dir, int co
 #ifdef TEST
 				path->Overlap[pos >> 5] &= ~(1 << ((pos & 31)));
 #else
-				path->Overlap[pos >> 5] &= ~(1 << ((pos & 31) - 1));
+				path->Overlap[pos >> 5] &= ~(1 << ((pos - 1) & 31));
 #endif
 				idx++;
 				list++;
@@ -497,7 +497,7 @@ PathType * FootClass::Find_Path(CELL dest, FacingType * final_moves, int maxlen,
 #ifdef TEST
 	path.Overlap[source >> 5] |= (1 << ((source & 31)));
 #else
-	path.Overlap[source >> 5] |= (1 << ((source & 31) - 1));
+	path.Overlap[source >> 5] |= (1 << ((source - 1) & 31));
 #endif
 
 	startcell 			= source;

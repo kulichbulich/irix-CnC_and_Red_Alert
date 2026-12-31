@@ -286,7 +286,7 @@ bool FootClass::Unravel_Loop(PathType *path, CELL &cell, FacingType &dir, int sx
 		/*
 		** Remove this cells flag from the overlap list for the path
 		*/
-		path->Overlap[curr_pos >> 5] &= ~(1 << ((curr_pos & 31) - 1));
+		path->Overlap[curr_pos >> 5] &= ~(1 << ((curr_pos - 1) & 31));
 
 		/*
 		** Mark cell on the map
@@ -330,7 +330,7 @@ bool FootClass::Register_Cell(PathType *path, CELL cell, FacingType dir, int cos
 {
 	FacingType  *list;
 	int 	pos  = cell >> 5;
-	int	bit  = (cell & 31) - 1;
+	int	bit  = (cell - 1) & 31;
 
 	/*
 	** See if this point has already been registered as on the list.  If so
@@ -349,7 +349,7 @@ bool FootClass::Register_Cell(PathType *path, CELL cell, FacingType dir, int cos
 
 		if (path->Command[path->Length - 1] == Opposite(dir)) {
 			CELL pos = Adjacent_Cell(cell, Opposite(dir));
-			path->Overlap[pos >> 5] &= ~(1 << ((pos & 31) - 1));
+			path->Overlap[pos >> 5] &= ~(1 << ((pos - 1) & 31));
 			path->Length--;
 			Draw_Cell_Point(pos, true, -1, BLUE);
 		} else {
@@ -401,7 +401,7 @@ bool FootClass::Register_Cell(PathType *path, CELL cell, FacingType dir, int cos
 			while (idx < path->Length) {
 				pos			= Adjacent_Cell(pos, *list);
 				path->Cost -= Passable_Cell(pos, *list, -1, threshhold);
-				path->Overlap[pos >> 5] &= ~(1 << ((pos & 31) - 1));
+				path->Overlap[pos >> 5] &= ~(1 << ((pos - 1) & 31));
 				Draw_Cell_Point(pos, true, -1, LTBLUE);
 				idx++;
 				list++;
@@ -425,7 +425,7 @@ bool FootClass::Register_Cell(PathType *path, CELL cell, FacingType dir, int cos
 {
 	FacingType  *list;
 	int 	pos  = cell >> 5;
-	int	bit  = (cell & 31) - 1;
+	int	bit  = (cell - 1) & 31;
 	int	idx;
 
 	/*
@@ -445,7 +445,7 @@ bool FootClass::Register_Cell(PathType *path, CELL cell, FacingType dir, int cos
 
 		if (path->Command[path->Length - 1] == Opposite(dir)) {
 			CELL pos = Adjacent_Cell(cell, Opposite(dir));
-			path->Overlap[pos >> 5] &= ~(1 << ((pos & 31) - 1));
+			path->Overlap[pos >> 5] &= ~(1 << ((pos - 1) & 31));
 			path->Length--;
 			Draw_Cell_Point(pos, true, -1, BLUE);
 		} else {
@@ -486,7 +486,7 @@ bool FootClass::Register_Cell(PathType *path, CELL cell, FacingType dir, int cos
 			while (idx < path->Length) {
 				pos			= Adjacent_Cell(pos, *list);
 				path->Cost -= Passable_Cell(pos, *list, -1, threshhold);
-				path->Overlap[pos >> 5] &= ~(1 << ((pos & 31) - 1));
+				path->Overlap[pos >> 5] &= ~(1 << ((pos - 1) & 31));
 				Draw_Cell_Point(pos, true, -1, LTBLUE);
 				idx++;
 				list++;
@@ -598,7 +598,7 @@ PathType * FootClass::Find_Path(CELL dest, FacingType *final_moves, int maxlen, 
 	** on the overlap list.  (Otherwise the harvesters will drive in circles... )
 	*/
 //	memset(path.Overlap, 0, 512);
-	path.Overlap[source >> 5] |= (1 << ((source & 31) - 1));
+	path.Overlap[source >> 5] |= (1 << ((source - 1) & 31));
 
 	startcell 			= source;
 

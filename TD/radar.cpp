@@ -823,11 +823,10 @@ void RadarClass::Plot_Radar_Pixel(CELL cell)
 				/*
 				**	Convert the logical icon number into the actual icon number.
 				*/
-				Mem_Copy(Add_Long_To_Pointer((void *)ptr, 28), &offset, sizeof(offset));
-				Mem_Copy(Add_Long_To_Pointer((void *)ptr, offset+icon), &icon, sizeof(char));
-				icon &= 0x00FF;
+				offset = hal_get_le32((uint8_t const *)ptr + 28);
+				icon = ((uint8_t const *)ptr)[offset + icon];
 
-				Mem_Copy(Add_Long_To_Pointer((void *)ptr, 12), &offset, sizeof(offset));
+				offset = hal_get_le32((uint8_t const *)ptr + 12);
 				ptr = Add_Long_To_Pointer((void *)ptr, offset + icon*(24*24));
 
 				unsigned char * data = (unsigned char *)ptr;

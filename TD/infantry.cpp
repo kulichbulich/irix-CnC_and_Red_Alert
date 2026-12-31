@@ -995,6 +995,7 @@ void InfantryClass::AI(void)
 {
 	Validate();
 	FootClass::AI();
+	if (!IsActive) return;		// The infantry was destroyed.
 
 	if (IsUnloading) Mark(MARK_CHANGE);
 

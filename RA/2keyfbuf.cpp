@@ -45,6 +45,7 @@ extern "C" char	*TheaterShapeBufferStart;
 extern "C" bool	UseBigShapeBuffer;
 
 static int BFPredOffset;
+static const uint8_t *BFPredEnd; // end of the destination
 static int BFPartialCount;
 static int BFPartialPred;
 static int16_t BFPredNegTable[]
@@ -141,8 +142,15 @@ inline void Do_Old_Blit(int line_count, int pixel_count, uint8_t *src_offset, ui
                 if(pred >> 8)
                 {
                     // pick up a color offset a pseudo-random amount from the current viewport address
-                    pixel = dst_offset[BFPredTable[BFPredOffset >> 1]];
-                    BFPredOffset = (BFPredOffset + 2) & PRED_MASK;
+                    // a negative offset (ffffff00-ffffff0e) selects the calculated part of the
+                    // other table and stays negative, as the asm changes the low byte only
+                    int index = (BFPredOffset & PRED_MASK) >> 1;
+                    int color_offset = BFPredOffset < 0 ? (uint16_t)BFPredNegTable[index + 8] : BFPredTable[index];
+                    BFPredOffset = (BFPredOffset & ~0xFF) | ((BFPredOffset + 2) & PRED_MASK);
+                    if(color_offset < BFPredEnd - dst_offset) // not in the original
+                        pixel = dst_offset[color_offset];
+                    else
+                        pixel = *dst_offset;
                 }
             }
 
@@ -296,6 +304,9 @@ extern "C" long Buffer_Frame_To_Page(int x, int y, int w, int h, void *src, Grap
 
 		for(int off = 0; off < 8; off++)
 			BFPredNegTable[off + 8] = BFPredNegTable[off] + dest.Get_Width() + dest.Get_XAdd() + dest.Get_Pitch();
+
+		int area = dest.Get_Width() + dest.Get_XAdd() + dest.Get_Pitch();
+		BFPredEnd = dest.Get_Pixels() + area * (dest.Get_Height() - 1) + dest.Get_Width();
 	}
 
 	if(flags & SHAPE_PARTIAL) // is this a partial pred?

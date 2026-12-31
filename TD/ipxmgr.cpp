@@ -974,7 +974,12 @@ int IPXManagerClass::Service(void)
 
 #ifndef NOT_FOR_WIN95
 
-	unsigned char temp_receive_buffer[1024];
+	/*
+	**	The IPX header has 30 bytes. It starts at the third byte, so that the packet
+	**	behind it is aligned.
+	*/
+	alignas(8) unsigned char aligned_buffer[2 + sizeof(IPXHeaderType) + 1024];
+	unsigned char * temp_receive_buffer = &aligned_buffer[2];
 	int	recv_length;
 
 	if (Winsock.Get_Connected()){
@@ -1069,8 +1074,7 @@ CCDebugString (tempbuf);
 			/*.....................................................................
 			Compute the length of the packet (byte-swap the length in the IPX hdr)
 			.....................................................................*/
-			packetlen = ((CurHeaderBuf->Length & 0xff) << 8) |
-				(CurHeaderBuf->Length >> 8);
+			packetlen = hal_be16(CurHeaderBuf->Length);
 			packetlen -= sizeof(IPXHeaderType);
 
 			/*.....................................................................

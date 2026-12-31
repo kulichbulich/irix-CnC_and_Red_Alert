@@ -172,6 +172,7 @@ MixFileClass::MixFileClass(char const *filename)
 	*/
 	Data = 0;
 	Count = 0;
+	DataSize = 0;
 	Buffer = 0;
 	file.Set_Name(filename);
 	Filename = strdup(file.File_Name());
@@ -336,6 +337,12 @@ bool MixFileClass::Cache(char const *filename)
 bool MixFileClass::Cache(void)
 {
 	if (Data) return(true);
+
+	/*
+	**	There is no such file. The data of the DOS version has no
+	**	high-resolution icons (TEMPICNH.MIX), for example.
+	*/
+	if (!Buffer) return(false);
 
 	Data = new char [DataSize];
 	if (Data) {

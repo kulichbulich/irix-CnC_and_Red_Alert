@@ -426,7 +426,7 @@ int CommBufferClass::Queue_Receive(void *buf, int buflen)
 	/*
 	--------------------- Error if no room in the queue ----------------------
 	*/
-	if (ReceiveCount==MaxReceive) {
+	if (ReceiveCount==MaxReceive || buflen > MaxPacketSize) {
 CCDebugString ("C&C95 - Error - Receive queue full!\n");
 		return(0);
 	}
