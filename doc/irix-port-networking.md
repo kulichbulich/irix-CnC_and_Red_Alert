@@ -155,7 +155,7 @@ These are the addresses of the emulator's own NAT, so an IRIX that was set up fo
 
 The emulator tells nothing about the speed on a real machine.
 
-If parts of an enlarged window (`-SCALE2`) show every second line of another part of the picture, start the game with `HAL_VIDEO=gl` in the environment. This happens only in the emulated Indy with `HAL_VIDEO=surface`, which the game may choose by itself; a real O2 draws the same window correctly.
+If parts of an enlarged window (`-SCALE2`) show every second line of another part of the picture, start the game with `HAL_VIDEO=gl` in the environment. This happens only in the emulated Indy with `HAL_VIDEO=surface`, which the game may choose by itself; a real O2 draws the same window correctly. The branch `vdma-fixes` of [kulichbulich/iris_kulich](https://github.com/kulichbulich/iris_kulich) has a fix for the emulator.
 
 ## B: PC and O2
 

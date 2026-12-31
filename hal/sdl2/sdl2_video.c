@@ -34,8 +34,17 @@ const char *hal_last_error(void)
 
 void hal_show_error(const char *title, const char *text)
 {
+	SDL_bool grabbed = Window ? SDL_GetWindowGrab(Window) : SDL_FALSE;
+
 	fprintf(stderr, "%s: %s\n", title, text);
+	/* Some window managers leave the focus and with it the mouse to the window of the game. */
+	if (grabbed) {
+		SDL_SetWindowGrab(Window, SDL_FALSE);
+	}
 	SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, title, text, Window);
+	if (grabbed) {
+		SDL_SetWindowGrab(Window, SDL_TRUE);
+	}
 }
 
 /*

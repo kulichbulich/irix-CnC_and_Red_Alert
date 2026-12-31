@@ -255,15 +255,19 @@ A real O2 (R5000) followed on the same day: the game with sound, movies and the 
 
 One more fault came out there: the unions `Data` of `RA/tevent.h` and `RA/taction.h` had no big-endian layout, so triggers of a mission used a wrong house, speech or flag.
 
-TD ran on the O2 in the network games above, in 320x200 enlarged twice (`-SCALE2`), where it needs about 30 % of the processor. Not checked there: its sound, whole missions.
+TD ran on the O2 in the network games above, in 320x200 enlarged twice (`-SCALE2`), where it needs about 30 % of the processor. Not checked there: its sound, whole missions. In the emulator its sound was recorded too, during the first GDI mission.
 
-In the emulator, a window enlarged twice shows wrong lines in some rectangles when it is drawn with X11 (`HAL_VIDEO=surface`, which the automatic choice took in the last tests): every second line comes from another place of the picture, as if the X server read the image with half its pitch. With `HAL_VIDEO=gl` the picture is right, and on the O2 it is right with both. It looks like a fault of the emulated Newport graphics; it was not examined further.
+In the emulator, a window enlarged twice shows wrong lines in some rectangles when it is drawn with X11 (`HAL_VIDEO=surface`, which the automatic choice took in the last tests): every second line comes from another place of the picture, as if the X server read the image with half its pitch. With `HAL_VIDEO=gl` the picture is right, and on the O2 it is right with both. It was a fault of the emulator, in the DMA of the emulated memory controller. With the branch `vdma-fixes` of [kulichbulich/iris_kulich](https://github.com/kulichbulich/iris_kulich) (2026-12-31) it is right both ways.
 
 Two things to know about the emulator: X programs cannot connect before a user has logged in on the screen, and an IRIX that was started without sound hardware has a kernel without the audio driver; it builds one at the next start with sound and uses it from the start after that.
 
 ### Phase 6: release (small)
 
-README, build instructions for both systems, IRIX package (the `.tardist` tool of `opentyrian-sgi`), CI artefacts.
+Release 0.1 for IRIX: `scripts/make-release.sh` builds an archive with both games, [release-0.1.md](release-0.1.md) is the text of the release page, and the README explains how to get the data from Steam. Each game has a directory of its own there, because their data files have the same names and Red Alert unpacks a `SCORES.MIX` next to the program.
+
+The tests of the release found one more fault: SDL's message window ("The game data was not found") stopped the program with an X error on IRIX, because it uses the double buffer extension with a visual that does not have it. `scripts/build-sdl3.sh` builds SDL without this extension. Its button could not be pressed either, because the window of the game kept the mouse; `hal_show_error()` releases it now.
+
+Open: an IRIX package (the `.tardist` tool of `opentyrian-sgi`), CI artefacts.
 
 **Order:** 0 → 1, then 2, 3 and 4 in any order, then 5 → 6. The Linux goal is reached after phase 3.
 

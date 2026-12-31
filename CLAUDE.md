@@ -112,7 +112,7 @@ The second target is SGI IRIX 6.5 (MIPS n32, big-endian) with GCC and the IRIX p
   - Do not access 16 or 32-bit values through a cast pointer into a byte buffer: use `hal_get_le16()` and its relatives, or `memcpy`.
   - Draw each synchronised random number in a statement of its own. With two `Random_Pick()` in the arguments of one call the compiler chooses the order, and GCC for MIPS chooses another one than GCC for x86-64.
   - `long` has 64 bits on Linux and 32 bits on IRIX n32 and Windows; use `int32_t`/`uint32_t` where the size matters.
-- IRIX: `cmake/toolchains/irix-n32.cmake` and `scripts/build-sdl3.sh irix`. The libraries are static. Use `-DCMAKE_BUILD_TYPE=Release` for playing and measuring; the toolchain file adds the options that were the fastest on an O2. The backend was tried on an O2 (R5000) and in the iris emulator (before the display was reworked); X programs cannot connect there before a user has logged in on the screen.
+- IRIX: `cmake/toolchains/irix-n32.cmake` and `scripts/build-sdl3.sh irix`. The libraries are static. `scripts/make-release.sh <version>` builds the archive of a release. Use `-DCMAKE_BUILD_TYPE=Release` for playing and measuring; the toolchain file adds the options that were the fastest on an O2. The backend was tried on an O2 (R5000) and in the iris emulator; X programs cannot connect there before a user has logged in on the screen.
 - `hal/sdl3/sdl3_x11gl.c` (OpenGL in colour index mode) is built only for IRIX.
 
 ## Editing

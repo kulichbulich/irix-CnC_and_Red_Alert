@@ -39,6 +39,7 @@ mkdir -p "$prefix"
 prefix=$(cd "$prefix" && pwd)
 work=$prefix/build
 
+sdl=
 common="-DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=$prefix -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_PREFIX_PATH=$prefix"
 if [ "$target" = irix ]; then
     toolchain=$sources/SDL/build-scripts/cmake-toolchain-irix.cmake
@@ -46,7 +47,16 @@ if [ "$target" = irix ]; then
         echo "$0: $sources/SDL has no IRIX port (build-scripts/cmake-toolchain-irix.cmake)" >&2
         exit 2
     fi
+    # Without it SDL builds too, but with slower loops
+    if [ -z "$(ls "$sources/SDL/external/mips-pseudo-simd" 2>/dev/null)" ]; then
+        echo "$0: $sources/SDL lacks a submodule, run: git submodule update --init external/mips-pseudo-simd" >&2
+        exit 2
+    fi
     common="$common -DCMAKE_TOOLCHAIN_FILE=$toolchain"
+    # The message window of SDL uses the double buffer extension without asking
+    # whether the visual has it. On IRIX it has not, and the program would stop
+    # with an X error instead of showing the message.
+    sdl="-DSDL_X11_XDBE=OFF"
 fi
 
 build() {
@@ -58,7 +68,7 @@ build() {
     cmake --install "$work/$name"
 }
 
-build SDL -DSDL_SHARED=OFF -DSDL_STATIC=ON \
+build SDL $sdl -DSDL_SHARED=OFF -DSDL_STATIC=ON \
     -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF -DSDL_TEST_LIBRARY=OFF -DSDL_INSTALL_DOCS=OFF
 
 build SDL_net -DBUILD_SHARED_LIBS=OFF -DSDLNET_SAMPLES=OFF
