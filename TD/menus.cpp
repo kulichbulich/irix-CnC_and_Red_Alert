@@ -530,6 +530,9 @@ int Main_Menu(unsigned long timeout)
 #ifdef NEWMENU
 	bool expansions = Expansion_Present();
 #endif
+#ifdef BONUS_MISSIONS
+	bool bonus = Bonus_Present();
+#endif	//BONUS_MISSIONS
 	KeyNumType input;								// input from user
 	int retval;										// return value
 	int curbutton;
@@ -568,7 +571,7 @@ int Main_Menu(unsigned long timeout)
 	TextButtonClass bonusbtn (BUTTON_BONUS, TXT_BONUS_MISSIONS,
 		TPF_CENTER | TPF_6PT_GRAD | TPF_USE_GRAD_PAL | TPF_NOSHADOW,
 		D_BONUS_X, starty, D_BONUS_W, D_BONUS_H);
-	starty += ystep;
+	if (bonus) starty += ystep;
 #endif	//BONUS_MISSIONS
 
 	TextButtonClass internetbutton(BUTTON_INTERNET, TXT_INTERNET,
@@ -673,7 +676,9 @@ int Main_Menu(unsigned long timeout)
 	}
 #endif
 #ifdef BONUS_MISSIONS
-	bonusbtn.Add_Tail(*commands);
+	if (bonus) {
+		bonusbtn.Add_Tail(*commands);
+	}
 #endif	//BONUS_MISSIONS
 
 
@@ -878,6 +883,11 @@ int Main_Menu(unsigned long timeout)
 				buttons[curbutton]->Turn_Off();
 				buttons[curbutton]->Flag_To_Redraw();
 				curbutton--;
+#ifdef BONUS_MISSIONS
+				if (!bonus && curbutton == BUTTON_BONUS - BUTTON_EXPAND) {
+					curbutton--;
+				}
+#endif	//BONUS_MISSIONS
 #ifdef NEWMENU
 				if (expansions) {
 					if (curbutton < 0) {
@@ -901,6 +911,11 @@ int Main_Menu(unsigned long timeout)
 				buttons[curbutton]->Turn_Off();
 				buttons[curbutton]->Flag_To_Redraw();
 				curbutton++;
+#ifdef BONUS_MISSIONS
+				if (!bonus && curbutton == BUTTON_BONUS - BUTTON_EXPAND) {
+					curbutton++;
+				}
+#endif	//BONUS_MISSIONS
 #ifdef NEWMENU
 				if (curbutton > 6) {
 					if (expansions) {

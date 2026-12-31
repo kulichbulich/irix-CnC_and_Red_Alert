@@ -47,6 +47,27 @@ bool Expansion_Present(void)
 }
 
 
+/*
+**	The bonus missions came with a patch, the first discs do not have them.
+*/
+bool Bonus_Present(void)
+{
+	char buffer[128];
+
+	for (int index = 60; index < 63; index++) {
+		Set_Scenario_Name(buffer, index, SCEN_PLAYER_GDI, SCEN_DIR_EAST, SCEN_VAR_A);
+		strcat(buffer, ".INI");
+		if (CCFileClass(buffer).Is_Available()) return(true);
+	}
+
+	for (int index = 60; index < 62; index++) {
+		Set_Scenario_Name(buffer, index, SCEN_PLAYER_NOD, SCEN_DIR_EAST, SCEN_VAR_A);
+		strcat(buffer, ".INI");
+		if (CCFileClass(buffer).Is_Available()) return(true);
+	}
+
+	return(false);
+}
 
 
 class EListClass : public ListClass
@@ -198,6 +219,7 @@ bool Expansion_Dialog(void)
 		switch (input) {
 			case KN_RETURN:
 			case 200|KN_BUTTON:
+				if (list.Count() == 0) break;
 				if (list.Current_Item()[sizeof(int)] == 'G') {
 					ScenPlayer = SCEN_PLAYER_GDI;
 				} else {
@@ -215,7 +237,9 @@ bool Expansion_Dialog(void)
 				ScenPlayer = SCEN_PLAYER_GDI;
 				ScenDir = SCEN_DIR_EAST;
 				Whom = HOUSE_GOOD;
-				Scenario = *(int *)list.Current_Item();
+				if (list.Count() != 0) {
+					Scenario = *(int *)list.Current_Item();
+				}
 				process = false;
 				okval = false;
 				break;
@@ -379,6 +403,7 @@ bool Bonus_Dialog(void)
 		switch (input) {
 			case KN_RETURN:
 			case 200|KN_BUTTON:
+				if (list.Count() == 0) break;
 				if (list.Current_Item()[sizeof(int)] == 'G') {
 					ScenPlayer = SCEN_PLAYER_GDI;
 				} else {
@@ -396,7 +421,9 @@ bool Bonus_Dialog(void)
 				ScenPlayer = SCEN_PLAYER_GDI;
 				ScenDir = SCEN_DIR_EAST;
 				Whom = HOUSE_GOOD;
-				Scenario = *(int *)list.Current_Item();
+				if (list.Count() != 0) {
+					Scenario = *(int *)list.Current_Item();
+				}
 				process = false;
 				okval = false;
 				break;
