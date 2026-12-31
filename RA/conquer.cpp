@@ -5525,10 +5525,10 @@ bool Is_Counterstrike_Installed (void)
 	}
 	return bInstalled;
 #else
-	return true;
+	// The original looked for the file too, before it asked the registry.
+	static bool const installed = CCFileClass("EXPAND.MIX").Is_Available();
+	return installed;
 #endif
-//	RawFileClass file("EXPAND.MIX");
-//	return(file.Is_Available());
 }
 
 #ifdef FIXIT_CSII	//	checked - ajw 9/28/98
@@ -5558,10 +5558,10 @@ bool Is_Aftermath_Installed (void)
 	}
 	return bInstalled;
 #else
-	return true;
+	// The original looked for the file too, before it asked the registry.
+	static bool const installed = CCFileClass("EXPAND2.MIX").Is_Available();
+	return installed;
 #endif
-//	RawFileClass file("EXPAND2.MIX");
-//	return(file.Is_Available());
 }
 #endif
 

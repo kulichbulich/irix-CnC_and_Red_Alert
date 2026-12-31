@@ -6,6 +6,7 @@
 #include "check.h"
 
 #include "wwstd.h"
+#include "dipthong.h"
 #include "gbuffer.h"
 #include "misc.h"
 #include "shape.h"
@@ -59,6 +60,17 @@ static void Test_Fading_Table()
     Build_Fading_Table(palette, table, 0, 128);
     for(int i = 8; i < 256; i++)
         CHECK(abs(palette[table[i] * 3] - palette[i * 3] / 2) <= 1);
+}
+
+static void Test_Texts()
+{
+    // the table of offsets (little-endian), then the texts
+    static unsigned char const data[] = {4, 0, 7, 0, 'a', 'b', 0, 'c', 0};
+
+    CHECK(strcmp(Extract_String(data, 0), "ab") == 0);
+    CHECK(strcmp(Extract_String(data, 1), "c") == 0);
+    // a text of an expansion that is not there
+    CHECK(strcmp(Extract_String(data, 2), "") == 0);
 }
 
 static void Test_Keys()
@@ -367,6 +379,7 @@ int main()
 {
     Test_Random();
     Test_Fading_Table();
+    Test_Texts();
     Test_Keys();
     Test_Audio();
     Test_Drawing();
