@@ -131,6 +131,14 @@ int hal_audio_open(int rate)
 	if (!Mutex) {
 		Mutex = SDL_CreateMutex();
 	}
+#ifdef __sgi
+	/*
+	** On an O2 the game can keep the only processor busy for more than the
+	** 46 ms that SDL has in store with its 512 samples at 22050 Hz, for example
+	** at the start of a mission. The environment variable of the same name wins.
+	*/
+	SDL_SetHint(SDL_HINT_AUDIO_DEVICE_SAMPLE_FRAMES, "2048");
+#endif
 	if (!Mutex || !MIX_Init()) {
 		return 0;
 	}

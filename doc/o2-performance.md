@@ -47,6 +47,8 @@ The normal game (`sdl3` backend) with music and effects, played through XTest. S
 
 The input arrives in real time here, so the parts are not exactly the same in each run.
 
+The sound needs enough in store for the moments when the game keeps the processor busy. SDL takes blocks of 512 samples at 22050 Hz and the driver holds two of them, 46 ms. A recording of the output of the O2, compared with the music and speech files of Tiberian Dawn, showed gaps of 12 to 28 ms at the start of a mission and in the speech at its end. With blocks of 2048 samples there were none, so `hal/sdl3` sets `SDL_AUDIO_DEVICE_SAMPLE_FRAMES` to 2048 on IRIX. A sound then starts up to 0.19 s after its cause; the environment variable of that name changes the size.
+
 ## The display alone
 
 `tests/display_bench.cpp`, ms for each picture:
