@@ -6,7 +6,7 @@ Status on 2026-12-31:
 |---|---|
 | 0 foundation, 1 HAL, 2 SDL_mixer, 3 SDL_net | done for RA and TD on Linux (TD with the data of the DOS version, in 320x200). |
 | 4 byte order | RA: done, for a single player and for network games, also between little-endian and big-endian machines. TD: the same, with the data of the DOS version. |
-| 5 IRIX | Both games run on an O2 (R5000) and in the iris emulator (Indy, R4400), alone and in network games with a PC and with each other. **Open:** TD in 640x400 (its data is missing), an R10000, sound of TD. |
+| 5 IRIX | Both games run on an O2 (R5000) and in the iris emulator (Indy, R4400), alone and in network games with a PC and with each other. **Open:** an R10000, whole missions of TD. |
 | 6 release | open |
 
 The section [Phases 4 and 5: what was done](#phases-4-and-5-what-was-done) has the details and the way to repeat the checks.
@@ -255,7 +255,7 @@ A real O2 (R5000) followed on the same day: the game with sound, movies and the 
 
 One more fault came out there: the unions `Data` of `RA/tevent.h` and `RA/taction.h` had no big-endian layout, so triggers of a mission used a wrong house, speech or flag.
 
-TD ran on the O2 in the network games above, in 320x200 enlarged twice (`-SCALE2`), where it needs about 30 % of the processor. Not checked there: its sound, whole missions. In the emulator its sound was recorded too, during the first GDI mission.
+TD ran on the O2 in the network games above, in 320x200 enlarged twice (`-SCALE2`), where it needs about 30 % of the processor. In the emulator its sound was recorded too, during the first GDI mission. TD in 640x400 with the data of the Windows version followed on 2026-12-31: movies, the first GDI and Nod missions, sound. Not checked: whole missions.
 
 In the emulator, a window enlarged twice shows wrong lines in some rectangles when it is drawn with X11 (`HAL_VIDEO=surface`, which the automatic choice took in the last tests): every second line comes from another place of the picture, as if the X server read the image with half its pitch. With `HAL_VIDEO=gl` the picture is right, and on the O2 it is right with both. It was a fault of the emulator, in the DMA of the emulated memory controller. With the branch `vdma-fixes` of [kulichbulich/iris_kulich](https://github.com/kulichbulich/iris_kulich) (2026-12-31) it is right both ways.
 

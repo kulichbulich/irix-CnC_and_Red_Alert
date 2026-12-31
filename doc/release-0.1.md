@@ -1,6 +1,8 @@
 An unofficial port to SGI IRIX 6.5 of the source code that Electronic Arts published for Tiberian Dawn and Red Alert. This is the first release of a modified version; it is not made or endorsed by Electronic Arts.
 
-You need the data of the original games, for example from Steam. It is not part of this release.
+**You must own the original games**, for example on Steam, or use the discs that Electronic Arts later released as freeware for personal use. The [overview of CNCNZ](https://cncnz.com/features/freeware-classic-command-conquer-games/) has these discs. The data is not part of this release.
+
+**Use [release 0.2](https://github.com/kulichbulich/irix-CnC_and_Red_Alert/releases/tag/0.2) with the freeware discs.** Red Alert of release 0.1 crashes with them, because the expansions are missing there.
 
 ### Installing
 

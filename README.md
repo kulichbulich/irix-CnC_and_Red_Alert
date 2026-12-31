@@ -13,7 +13,7 @@ The pictures were taken on IRIX 6.5.22 during the tests of release 0.1. Red Aler
 
 This repository is a fork of https://github.com/electronicarts/CnC_Red_Alert, partially merged with https://github.com/electronicarts/CnC_Tiberian_Dawn. It builds more portable, somewhat functional versions of both games.
 
-- **Play on an SGI:** [the programs](https://github.com/kulichbulich/irix-CnC_and_Red_Alert/releases) and [how to install them](#sgi-irix), with the data of the original games, for example from Steam
+- **Play on an SGI:** [the programs](https://github.com/kulichbulich/irix-CnC_and_Red_Alert/releases) and [how to install them](#sgi-irix), with the data of the original games: from your own copy, for example on Steam, or from the discs that Electronic Arts released as freeware
 - **Build it:** [for IRIX](#building-for-irix) or [for Linux](#linux)
 
 These are modified versions, not made or endorsed by Electronic Arts. Command & Conquer and Red Alert are trademarks of Electronic Arts Inc.; the [licence](LICENSE.md) is the GPL version 3 with additional terms.
@@ -30,31 +30,37 @@ IRIX has no current SDL and no current compiler of its own. These projects fill 
 | [SDL_mixer](https://github.com/kulichbulich/SDL_mixer/tree/irix), branch `irix` | 3.1, `f5926e7` | Mixes the sound effects; music and the sound of the movies are added to its output. The fork brings fixes and cheaper mixing. |
 | [mips-pseudo-simd](https://github.com/kulichbulich/mips-pseudo-simd) | submodule of SDL | Lets SDL handle several colour channels or samples at once in a 64-bit register, because these processors have no SIMD instructions for it. |
 
-The versions are those of release 0.1. All libraries are linked statically, so `rasdl` and `tdsdl` need nothing but the system libraries of IRIX.
+The versions are those of release 0.2. All libraries are linked statically, so `rasdl` and `tdsdl` need nothing but the system libraries of IRIX.
 
 The games do not call SDL themselves. All access to the system goes through a small hardware abstraction layer in [hal/](hal), which has a backend for SDL3 (IRIX), one for SDL2 (the default, used on Linux) and two for tests; see [Structure](#structure).
 
 ## SGI IRIX
 
-Both games run on IRIX 6.5 (MIPS III or newer, n32). There are ready programs on the [release page](https://github.com/kulichbulich/irix-CnC_and_Red_Alert/releases); you need the data of the original games, for example from Steam.
+Both games run on IRIX 6.5 (MIPS III or newer, n32). There are ready programs on the [release page](https://github.com/kulichbulich/irix-CnC_and_Red_Alert/releases); the data of the games is not included.
+
+**You must own the original games**, for example on Steam, or use the discs that Electronic Arts later released as freeware for personal use. The [overview of CNCNZ](https://cncnz.com/features/freeware-classic-command-conquer-games/) has these discs.
 
 ### 1. Unpack the release
 
 ```sh
-gzcat cnc-ra-irix-0.1.tar.gz | tar xf -
+gzcat cnc-ra-irix-0.2.tar.gz | tar xf -
 ```
 
 | file | game | data it needs |
 | --- | --- | --- |
-| `redalert/rasdl` | Red Alert, 640x400 | Steam, or the original CDs |
-| `tiberiandawn/tdsdl` | Tiberian Dawn, 640x400 | Steam, or the CDs of the Windows 95 version |
+| `redalert/rasdl` | Red Alert, 640x400 | Steam, the freeware discs, or the original CDs |
+| `tiberiandawn/tdsdl` | Tiberian Dawn, 640x400 | Steam, the freeware discs, or the original CDs of the Windows 95 version |
 | `tiberiandawn/tdsdl-dos` | Tiberian Dawn, 320x200 | the DOS version, which Steam does not have |
 
 There is nothing else to install. Put the directory where you may write, for example into your home directory: the games keep their settings and saved games next to the program. This README is in the archive too; the pictures and the documents in `doc/` that it mentions are only in the [repository](https://github.com/kulichbulich/irix-CnC_and_Red_Alert).
 
 Keep the two games in separate directories. Their data files have the same names (`CONQUER.MIX`, `SCORES.MIX`, ...) and different contents.
 
-### 2. Get the data from Steam
+### 2. Get the data
+
+Take it from Steam or from the freeware discs.
+
+#### From Steam
 
 The games are sold one by one and as part of *Command & Conquer The Ultimate Collection*:
 
@@ -75,7 +81,7 @@ The *Remastered Collection* is another product, and its data was not tried.
 | --- | --- | --- |
 | `REDALERT.MIX` | 25 MB | required |
 | `MAIN1.MIX` | 455 MB | required: both campaigns, skirmish, sounds, music, the Allied movies and the first Soviet one |
-| `EXPAND.MIX`, `EXPAND2.MIX` | 1 MB | required, even if you do not want the expansion missions |
+| `EXPAND.MIX`, `EXPAND2.MIX` | 1 MB | the expansions Counterstrike and The Aftermath; without them the game is the original Red Alert (release 0.1 needs both files) |
 | `HIRES1.MIX` | 90 KB | pictures that belong to `EXPAND2.MIX` |
 | `MAIN2.MIX` | 501 MB | the Soviet movies from the second mission on |
 | `MAIN3.MIX` | 236 MB | the missions of Counterstrike |
@@ -87,9 +93,31 @@ So 480 MB are enough to play, and everything takes 1.5 GB. With `MAIN3.MIX` or `
 
 **Tiberian Dawn**, into the directory `tiberiandawn`: all files `*.MIX` and `CONQUER.INI`. The game needs at least `CCLOCAL.MIX`, `UPDATE.MIX`, `UPDATEC.MIX`, `CONQUER.MIX`, `GENERAL.MIX`, `TRANSIT.MIX`, `TEMPERAT.MIX`, `DESERT.MIX`, `WINTER.MIX`, `TEMPICNH.MIX`, `DESEICNH.MIX`, `WINTICNH.MIX`, `SOUNDS.MIX` and `SPEECH.MIX`; `SCORES.MIX` has the music, `MOVIES.MIX` the movies and `SC-*.MIX` the missions of The Covert Operations.
 
-This part has not been tried: we did not have the Steam version of Tiberian Dawn. The list comes from the files that the program opens. `tdsdl` itself is so far only known to start on IRIX and to report missing data; the same game was played there as `tdsdl-dos`.
+The Steam version of Tiberian Dawn itself has not been tried, because we did not have it. The list comes from the files that the program opens, and `tdsdl` was played with the data of the freeware discs.
 
 For the DOS version copy all files `*.MIX` and `CONQUER.INI` too, and start `tdsdl-dos`.
+
+#### From the freeware discs
+
+Download both discs of a game from the [overview of CNCNZ](https://cncnz.com/features/freeware-classic-command-conquer-games/) to a PC and unpack them (`unrar` or `unzip`, then for example `7z x` for the image of the disc). The licence of Electronic Arts allows personal use only; do not pass the files on.
+
+**Red Alert**, into the directory `redalert`. The two discs have files with the same name, so two of them get a new one:
+
+| disc | file | new name | what for |
+| --- | --- | --- | --- |
+| Allied | `INSTALL/REDALERT.MIX` | `REDALERT.MIX` | required |
+| Allied | `MAIN.MIX` | `MAIN1.MIX` | required: the same as from Steam |
+| Soviet | `MAIN.MIX` | `MAIN2.MIX` | the Soviet movies from the second mission on |
+| Allied | `INSTALL/REDALERT.INI` | `REDALERT.INI` | settings |
+| Allied | `SIZZLE*.VQA`, `SIZZLE*.VQP` | the same | the trailers behind *Intro & Sneak Peek* |
+
+These two discs do not contain the expansions, and release 0.1 crashes with their data. The overview has discs of the expansions too; they were not tried.
+
+**Tiberian Dawn**, into the directory `tiberiandawn`: some of the files are packed in the installer, and both discs have a `GENERAL.MIX` and a `MOVIES.MIX` with their own missions and movies. A script in the [repository](https://github.com/kulichbulich/irix-CnC_and_Red_Alert/blob/irix-port/scripts/td-disc-data.py) collects everything from the unpacked or mounted discs (840 MB). It needs only Python 3:
+
+```sh
+python3 td-disc-data.py tiberiandawn <directory of the GDI disc> <directory of the Nod disc>
+```
 
 ### 3. Copy the data to IRIX
 
@@ -99,12 +127,12 @@ Upper and lower case in the file names do not matter. The files must arrive unch
 ftp <name of the SGI>
 ftp> binary
 ftp> prompt
-ftp> cd cnc-ra-irix-0.1/redalert
+ftp> cd cnc-ra-irix-0.2/redalert
 ftp> mput *.MIX
 ftp> put REDALERT.INI
 ```
 
-If the SGI has an SSH server, `scp *.MIX REDALERT.INI <user>@<name of the SGI>:cnc-ra-irix-0.1/redalert` does the same. To check a copy, run `sum -r MAIN1.MIX` on IRIX and on a Linux PC and compare the first number (the second one counts blocks of different sizes).
+If the SGI has an SSH server, `scp *.MIX REDALERT.INI <user>@<name of the SGI>:cnc-ra-irix-0.2/redalert` does the same. To check a copy, run `sum -r MAIN1.MIX` on IRIX and on a Linux PC and compare the first number (the second one counts blocks of different sizes).
 
 The data may also stay somewhere else, for example on an NFS server or a CD: give its directory with `-CD`, without a space after it.
 
@@ -117,11 +145,11 @@ The data may also stay somewhere else, for example on an NFS server or a CD: giv
 Log in on the screen of the SGI and start the game from a shell window:
 
 ```sh
-cd cnc-ra-irix-0.1/redalert
+cd cnc-ra-irix-0.2/redalert
 ./rasdl -SCALE2
 ```
 
-With the `REDALERT.INI` of Steam the first start goes straight to a new campaign; later ones show the main menu. `Esc` skips a movie.
+With the `REDALERT.INI` of Steam or of the discs the first start goes straight to a new campaign; later ones show the main menu. `Esc` skips a movie.
 
 Sizes of the picture on a 1280x1024 display, all of them fast enough on an O2 ([measurements](doc/o2-performance.md)):
 
@@ -136,13 +164,13 @@ Options in the environment, for example `HAL_FULLSCREEN=1 ./rasdl -SCALE2` (in `
 
 - `HAL_CURSOR=game` lets the game draw the mouse pointer in its own colours.
 - `HAL_VIDEO=gl` or `HAL_VIDEO=surface` selects OpenGL or X11 for drawing. Without it the game takes the faster one.
+- `SDL_AUDIO_DEVICE_SAMPLE_FRAMES=512` (or 1024) makes sounds start sooner after their cause. The game uses 2048, which delays them by up to 0.2 seconds, because an O2 has gaps in the sound with 512.
 
 If something does not work:
 
 | what happens | what to do |
 | --- | --- |
 | "The game data was not found", "... was not found or is damaged" | the named file is missing next to the program, or the copy is broken: compare `sum -r` |
-| Red Alert crashes when a game starts | `EXPAND.MIX` or `EXPAND2.MIX` is missing |
 | the list of the Counterstrike or Aftermath missions is empty | copy `MAIN3.MIX` or `MAIN4.MIX` |
 | `tdsdl` does not find its data, although it is there | it is the data of the DOS version: use `tdsdl-dos` |
 | the sound stops | the games are silent while another window is active: click into the window of the game |
@@ -152,17 +180,17 @@ Network games work between IRIX and a Linux PC and between an O2 and the iris em
 
 ### Tested with
 
-Release 0.1 was tested on these machines:
+Release 0.2 was tested on these machines:
 
 | | SGI O2, real hardware | SGI Indy, emulated by [iris](https://github.com/techomancer/iris) |
 | --- | --- | --- |
 | processor | R5000, 200 MHz | R4400 |
 | system | IRIX 6.5.22 | IRIX 6.5.22 |
 | desktop | 1280x1024, 8 bits | 1280x1024, 24 bits |
-| Red Alert | version from Steam | version from Steam |
-| Tiberian Dawn | DOS version | DOS version |
+| Red Alert | freeware discs, version from Steam | freeware discs |
+| Tiberian Dawn | freeware discs of the Windows 95 version, DOS version | the same |
 
-A network game of Red Alert between the O2 and a Linux PC, with four computer players, ran for about four minutes and stayed in step. In the emulator the sound was recorded and checked; on the O2 a player listened to Red Alert and found the sound and the picture in order. Nobody listened to Tiberian Dawn there. Other machines, for example with an R10000, were not tried.
+On the O2 a player listened to both games: the sound of Red Alert and the speech of Tiberian Dawn, which had been broken, were in order. Recordings of the output of the O2 show no gaps in music or speech any more. Network games were tried with release 0.1, between the O2 and a Linux PC; the code for them has not changed since. Tiberian Dawn from Steam and other machines, for example with an R10000, were not tried.
 
 ### Building for IRIX
 
@@ -211,7 +239,7 @@ The SDL3 version works on Linux too: `scripts/build-sdl3.sh host <directory with
 ## Status
 
 - **IRIX:** see [Tested with](#tested-with).
-- **Linux:** both games run and are used for developing. Tiberian Dawn was tried only with the data of the DOS version.
+- **Linux:** both games run and are used for developing.
 - **macOS and Windows:** the code for them comes from the project this one started from. It was not tried here.
 - **Network:** both games play in a local network over UDP. Internet games through Westwood Chat are not supported.
 - **Not played through:** no campaign was played to its end here; the author of the original port got through most of the GDI campaign of Tiberian Dawn. Code that only later missions of Red Alert use may still be broken.
