@@ -134,6 +134,7 @@ If something does not work:
 | Red Alert crashes when a game starts | `EXPAND.MIX` or `EXPAND2.MIX` is missing |
 | the list of the Counterstrike or Aftermath missions is empty | copy `MAIN3.MIX` or `MAIN4.MIX` |
 | `tdsdl` does not find its data, although it is there | it is the data of the DOS version: use `tdsdl-dos` |
+| the sound stops | the games are silent while another window is active: click into the window of the game |
 | wrong lines in an enlarged window in the iris emulator | start with `HAL_VIDEO=gl` |
 
 Network games work between IRIX and a Linux PC and between an O2 and the iris emulator; [Testing network games with IRIX](doc/irix-port-networking.md) describes the set-up. All players need the same version of the program.
@@ -151,7 +152,7 @@ Release 0.1 was tested on these machines:
 | Tiberian Dawn with the data of the DOS version | first GDI mission | first GDI mission |
 | load of the processor with `-SCALE2` | 38 % in Red Alert, 37 % in Tiberian Dawn | not measured, it depends on the PC |
 
-A network game of Red Alert between the O2 and a Linux PC, with four computer players, ran for about four minutes and stayed in step. In the emulator the sound was recorded and checked; on the O2 nobody listened to this release. Other machines, for example with an R10000, were not tried.
+A network game of Red Alert between the O2 and a Linux PC, with four computer players, ran for about four minutes and stayed in step. In the emulator the sound was recorded and checked; on the O2 a player listened to Red Alert and found the sound and the picture in order. Nobody listened to Tiberian Dawn there. Other machines, for example with an R10000, were not tried.
 
 ### Building for IRIX
 

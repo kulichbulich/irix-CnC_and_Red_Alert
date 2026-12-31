@@ -42,13 +42,13 @@ The [README](https://github.com/kulichbulich/irix-CnC_and_Red_Alert/blob/0.1/REA
 | Tiberian Dawn with the data of the DOS version | first GDI mission | first GDI mission |
 | load of the processor with `-SCALE2` | 38 % in Red Alert, 37 % in Tiberian Dawn | not measured, it depends on the PC |
 
-A network game of Red Alert between the O2 and a Linux PC, with four computer players, ran for about four minutes and stayed in step. In the emulator the sound was recorded and checked; on the O2 nobody listened to this release. Other machines, for example with an R10000, were not tried.
+A network game of Red Alert between the O2 and a Linux PC, with four computer players, ran for about four minutes and stayed in step. In the emulator the sound was recorded and checked; on the O2 a player listened to Red Alert and found the sound and the picture in order. Nobody listened to Tiberian Dawn there. Other machines, for example with an R10000, were not tried.
 
 ### Checksum
 
 | file | SHA-256 |
 | --- | --- |
-| `cnc-ra-irix-0.1.tar.gz` | `acc557d97a8089fde04228a76cb76928a626f6bc1a71090d37e110265dbcb301` |
+| `cnc-ra-irix-0.1.tar.gz` | `8dc896e01ce42fc6494903a53b5258a6c557f3124b03dd54ec5cea72326f4706` |
 
 ### Rebuilding this release
 
