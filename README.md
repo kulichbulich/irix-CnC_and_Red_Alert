@@ -33,7 +33,7 @@ cmake -Bbuild.irix -DCMAKE_TOOLCHAIN_FILE=cmake/toolchains/irix-n32.cmake \
 cmake --build build.irix -j8
 ```
 
-The libraries are linked statically, so `rasdl` and `tdsdl` need nothing but the system libraries of IRIX. Red Alert runs on an O2 with an R5000, where it needs 30 to 47 % of the processor with sound, and in the iris emulator (Indy). Tiberian Dawn was not run on IRIX at all, because its data was missing. Network packets have the same format on IRIX and on a PC; this was tested with a PC build and an emulated big-endian build of Red Alert, not yet over a real network.
+The libraries are linked statically, so `rasdl` and `tdsdl` need nothing but the system libraries of IRIX. Red Alert runs on an O2 with an R5000, where it needs 30 to 47 % of the processor with sound, and in the iris emulator (Indy). Tiberian Dawn was run on both with the data of the DOS version in 320x200 (`-DLORES=ON`). Network games work between IRIX and a Linux PC and between the O2 and the emulator; [Testing network games with IRIX](doc/irix-port-networking.md) describes the set-up.
 
 Sizes of the picture on a 1280x1024 display, all of them fast enough on an O2 ([measurements](doc/o2-performance.md)):
 

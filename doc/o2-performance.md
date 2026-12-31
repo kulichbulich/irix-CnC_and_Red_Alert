@@ -17,7 +17,7 @@ Measured on 2026-12-30 with `rasdl` at 640x400 on an O2 with an R5000 and IRIX 6
 
 ## The same frames before and after
 
-The backend `bench` displays exactly the same frames on every machine as fast as it can. The script starts the first Allied mission and has three parts of 10 to 12 seconds of the game: the map at rest, the map scrolling, and units on their way after an order. The times are for the whole part, in ms.
+The backend `bench` plays exactly the same stretch of the game on every machine and displays it as fast as it can. The script starts the first Allied mission and has three parts of 10 to 12 seconds of the game: the map at rest, the map scrolling, and units on their way after an order. The times are for the whole part, in ms.
 
 | | at rest, 280 pictures | scrolling, 331 pictures | battle, 280 pictures | together |
 |---|---|---|---|---|
@@ -28,7 +28,9 @@ The backend `bench` displays exactly the same frames on every machine as fast as
 | **Whole screen 2x** | 2768 | 3902 | 3663 | **10333** |
 | **640x480** | 2552 | 3075 | 3413 | **9040** |
 
-"Before" is the IRIX version without these changes, built with `-O2`. It had no 1.5x; `-SCALE2` gave a window of 1x.
+"Before" is the IRIX version without these changes, built with `-O2`. It had no 1.5x; `-SCALE2` gave a window of 1x. While scrolling it displayed 448 pictures, because it also sent those in which nothing had changed. Its times in the window include a profiler, which adds about 2 %.
+
+[o2-optimization-report.md](o2-optimization-report.md) describes each step, what did not help and the open ends, for whoever continues this work.
 
 The processor time up to the first picture of the mission, without waiting, fell from 14.8 to 10.9 s.
 
@@ -103,7 +105,7 @@ Processor time of the whole script in the window at 1x, in % of 21 s: SHA-1 12, 
 
 - The window was resized while the game ran, up to 1264x900 and down to its minimum.
 
-Not checked: the R10000, other graphics than those of the O2 with this version, network games on IRIX.
+Not checked: the R10000, other graphics than those of the O2 with this version.
 
 ## How to repeat it
 

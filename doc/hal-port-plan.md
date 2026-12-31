@@ -1,12 +1,12 @@
 # Plan: HAL, SDL / SDL_net / SDL_mixer on Linux and IRIX
 
-Status on 2026-12-30:
+Status on 2026-12-31:
 
 | Phase | State |
 |---|---|
-| 0 foundation, 1 HAL, 2 SDL_mixer, 3 SDL_net | done for RA on Linux. TD builds and starts, but was not played, because its data is missing. |
-| 4 byte order | RA: done, for a single player and for network games, also between little-endian and big-endian machines. TD: fixed by reading the code; its network packets were compared byte by byte, but the game was not played. |
-| 5 IRIX | RA runs in the iris emulator (Indy, R4400, IRIX 6.5.22): with the `null` backend it gives the same pictures as on x86-64, with the `sdl3` backend it plays in a window with sound. **Open:** a real machine, TD with data, a network game over a real network. |
+| 0 foundation, 1 HAL, 2 SDL_mixer, 3 SDL_net | done for RA and TD on Linux (TD with the data of the DOS version, in 320x200). |
+| 4 byte order | RA: done, for a single player and for network games, also between little-endian and big-endian machines. TD: the same, with the data of the DOS version. |
+| 5 IRIX | Both games run on an O2 (R5000) and in the iris emulator (Indy, R4400), alone and in network games with a PC and with each other. **Open:** TD in 640x400 (its data is missing), an R10000, sound of TD. |
 | 6 release | open |
 
 The section [Phases 4 and 5: what was done](#phases-4-and-5-what-was-done) has the details and the way to repeat the checks.
@@ -199,7 +199,7 @@ Tools: unit tests under `qemu-mips-static`, `-fsanitize=alignment,undefined` on 
 
 **Method.** The same input script (`HAL_SCRIPT`) and the same seed (`-SEED<n>`) are played with the `null` backend on x86-64, on big-endian MIPS under `qemu-mips-static` (`cmake/toolchains/mips-linux-gnu.cmake`) and on IRIX. Its clock is virtual, so the runs are repeatable. Compared were the screenshots, byte for byte, and during the work also every request to the synchronised random generator and a hash of all objects and houses for every frame. Five scripts were used: title and menu, three skirmish games of up to 20 minutes (one where the player builds a base, one where the computer destroys the player and the score screen follows), and the first Allied mission with its movie, a saved and a loaded game. All screenshots are the same on the three systems. Unit tests: 3 of 3 on all of them.
 
-**Kinds of faults found.** They are worth knowing, because TD has the same code and could not be run.
+**Kinds of faults found.** They were found in RA. TD has the same code; its own faults are below.
 
 | Fault | Examples |
 |---|---|
@@ -219,9 +219,30 @@ Tools: unit tests under `qemu-mips-static`, `-fsanitize=alignment,undefined` on 
 - RA, one player on x86-64 and one on MIPS under qemu, with either of them as the host: the hashes of about 5000 frames are the same, also with 10 % of the packets lost.
 - Every network command and event type, filled in and sent by a test program built from the game sources: the bytes from MIPS are those from x86-64, for RA (60 packets) and for TD (80 packets, with the uncompressed protocol that its LAN games use). 200000 random datagrams come back unchanged and nothing is written behind their end.
 
-These runs used the `null` backend on one machine. A game between IRIX and a PC over a real network, with the `sdl3` backend, was not tried. The obsolete uncompressed protocol of RA is not converted.
+- TD, x86-64 with x86-64 and x86-64 with MIPS, with either of them as the host: 10 minutes with computer players, in step.
+- **IRIX and a PC** (2026-12-31), the real games: `sdl3` on IRIX in the iris emulator, `sdl2` on Linux, connected by a virtual Ethernet. RA ran for 17 minutes with IRIX as the host and for 4 minutes with the PC as the host, TD for 7 minutes with the PC as the host and two computer players. Both players built and moved units, and the games stayed in step. When the PC's program was ended, IRIX counted down, reported the lost connection and went on with the computer in its place.
+- **A real O2** (R5000, 2026-12-31) in the local network. With a PC: RA for 6 minutes (host PC) and TD for 4 minutes (host O2). With IRIX in the emulator: RA for 4 minutes (host O2) and TD for 6 minutes (host emulator). All in step. [irix-port-networking.md](irix-port-networking.md) describes how to repeat these tests; `scripts/irix-net-hub.py` connects the emulator with the PC and with the real network.
 
-**TD** was changed where reading the code showed a fault: the coordinate functions of `TD/function.h`, the MIX index, the CRC of file names, `Set_Speed`, the cell flags, the order of random numbers, `Can_Build`, the VQP file. Whatever only a run would show is open. It needs its data files to go further.
+In the emulator, one of three games on IRIX hung when it opened the network: `NET_WaitUntilResolved` waits on a condition variable for a thread of SDL_net, and the thread library of IRIX did not wake the main thread any more. Why is not known; a small program with the same calls did not hang in about 700 runs. It seems to concern only the emulator: on the O2 the old version did not hang in 18 starts. `hal/sdl3/sdl3_net.c` asks for the state of the address now instead of waiting, and 61 starts went without a hang.
+
+Not tried: two real SGI machines, more than two players, a wireless network. The obsolete uncompressed protocol of RA is not converted.
+
+**TD** was first changed where reading the code showed a fault: the coordinate functions of `TD/function.h`, the MIX index, the CRC of file names, `Set_Speed`, the cell flags, the order of random numbers, `Can_Build`, the VQP file. On 2026-12-31 it was run with data for the first time. These are the files of the DOS version (1.22, with Covert Operations, without movies), which only a `LORES` build (320x200) can use.
+
+Checked with the `null` backend on x86-64, with AddressSanitizer and UndefinedBehaviorSanitizer, and on big-endian MIPS: the first GDI and Nod missions, building a base, 8 minutes of each of the 15 Covert Operations missions, a saved and loaded game. All pictures are the same on the three. On IRIX in the emulator: window, enlarged window, whole screen, the first GDI mission and the network game above. Not checked: the 640x400 version, which needs the data of the Windows version, movies, sound on IRIX, whole missions up to their end, and the later missions of both campaigns.
+
+Faults that only the runs showed, all fixed:
+
+| Fault | Effect |
+|---|---|
+| Plain MIX files that are missing were cached anyway (`TD/mixfile.cpp`) | crash at the start of a mission with the DOS data |
+| Receive buffer of `IPXManagerClass::Service` not aligned, too small by up to 30 bytes, and an unconditional swap of the length | bus error on MIPS as soon as a second player joined |
+| `Plot_Radar_Pixel` read the header of an icon set without conversion | crash on big-endian when the radar map is enlarged |
+| `Cell_Shadow` looked at the cell before the first one of the map | crash on x86-64, depending on the addresses |
+| The cloaking effect had lost the second table of the assembly for shapes in the right half of the screen (`RA/2keyfbuf.cpp`, both games) | wrong colours, reads outside of the picture |
+| The team of a cargo plane used the number of its airstrip as the number of a waypoint (`TD/team.cpp`) | a random target, which can differ between the players of a network game |
+| `AI()` of units, infantry and aircraft went on after the object was destroyed | reads and writes of a dead object |
+| `-SEED<n>` had no effect | runs could not be repeated |
 
 **IRIX.** `scripts/build-sdl3.sh irix <directory with SDL, SDL_net, SDL_mixer>` builds the three libraries as static libraries, and `cmake/toolchains/irix-n32.cmake` the games; see the comment at its top. `rasdl` then needs only `libaudio`, `libpthread`, `libm` and `libc` on the machine. Checked in the iris emulator with an Indy (R4400, Newport graphics, 1280x1024, 24 bits) under 4Dwm:
 
@@ -230,11 +251,13 @@ These runs used the `null` backend on one machine. A game between IRIX and a PC 
 - `-SCALE2` does not fit on 1280x1024 with a window frame, and 4Dwm does not tell the size of its frame; the backend now notices that the window came out smaller and uses the scale that fits. `HAL_FULLSCREEN=1` shows the picture twice as large on the whole screen.
 - sound through the `dmedia` driver at 22050 Hz: the emulator recorded four minutes of music and effects without clipping
 
-A real O2 (R5000) followed on the same day: the game with sound, movies and the first mission, in windows and on the whole screen. The display was reworked for it; [o2-performance.md](o2-performance.md) has the changes and the measurements. That version was not run in the emulator again.
+A real O2 (R5000) followed on the same day: the game with sound, movies and the first mission, in windows and on the whole screen. The display was reworked for it; [o2-performance.md](o2-performance.md) has the changes and the measurements. That version was run in the emulator on 2026-12-31: movie, menus, a skirmish game with the mouse, scrolling, and the display with 24 bits as a window (also with `HAL_VIDEO=renderer`), enlarged 1.5 times (`surface` and `gl`, the same picture) and on the whole screen (the automatic choice and `gl`).
 
 One more fault came out there: the unions `Data` of `RA/tevent.h` and `RA/taction.h` had no big-endian layout, so triggers of a mission used a wrong house, speech or flag.
 
-Not checked on IRIX: network games, TD beyond its message that the data is missing.
+TD ran on the O2 in the network games above, in 320x200 enlarged twice (`-SCALE2`), where it needs about 30 % of the processor. Not checked there: its sound, whole missions.
+
+In the emulator, a window enlarged twice shows wrong lines in some rectangles when it is drawn with X11 (`HAL_VIDEO=surface`, which the automatic choice took in the last tests): every second line comes from another place of the picture, as if the X server read the image with half its pitch. With `HAL_VIDEO=gl` the picture is right, and on the O2 it is right with both. It looks like a fault of the emulated Newport graphics; it was not examined further.
 
 Two things to know about the emulator: X programs cannot connect before a user has logged in on the screen, and an IRIX that was started without sound hardware has a kernel without the audio driver; it builds one at the next start with sound and uses it from the start after that.
 
@@ -261,7 +284,7 @@ The 8-bit path is therefore required on IRIX, and it is why the HAL hands out an
 
 | Risk | Answer |
 |---|---|
-| RA data is available, TD data is not. Without it only TD's build, unit tests and start-up can be checked. | RA goes first in every phase; TD is not called done before it was run with data. Tests find the data through `CNC_DATA_DIR`; it is never committed. |
+| Of TD only the data of the DOS version is available. | RA goes first in every phase. The 640x400 version of TD is not called done before it was run with data. No data is ever committed. |
 | Old undefined behaviour shows only with GCC 16 at `-O3`. | Flags above, sanitizer runs, start on IRIX with `-O1`. |
 | Desync between CPUs from floating point in path finding, `drive.cpp`, `techno.cpp`. | The CRC comparison of phase 4 finds it; replace with integer code where needed. |
 | SDL2 without Xcursor shows only two-colour cursors on IRIX. | `set_cursor` may answer "not supported"; `SDLLIB` then draws the pointer itself, as the original did. |
@@ -272,7 +295,7 @@ The 8-bit path is therefore required on IRIX, and it is why the HAL hands out an
 | Item | State |
 |---|---|
 | RA data (`REDALERT.MIX`, `MAIN1.MIX`-`MAIN4.MIX`) | available, start-up verified |
-| TD data (`CONQUER.MIX`, `CCLOCAL.MIX`, ...) | **missing**; needed to finish phases 1, 4 and 5 for TD |
+| TD data | DOS version: available, runs with `LORES`. Windows version (`CCLOCAL.MIX`, `UPDATE.MIX`, ...): **missing**, needed for the 640x400 version |
 | SDL2_net 2.2.0, SDL2_mixer 2.8.0, `g++-mips-linux-gnu` 12.4, `qemu-mips-static` | installed |
 | SDL 3.5, SDL3_net and SDL3_mixer for IRIX (the `irix` branches of the forks), GCC 16.2 for IRIX (`SGI_Toolchain`), the iris emulator | available |
 | Linux and IRIX in one network game | confirmed |
