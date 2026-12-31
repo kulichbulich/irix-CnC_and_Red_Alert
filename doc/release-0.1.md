@@ -61,4 +61,10 @@ scripts/build-sdl3.sh irix <directory with SDL, SDL_net and SDL_mixer>
 scripts/make-release.sh 0.1
 ```
 
+The branch of SDL was called `irix` when this version was released. The README in the archive and in the tag `0.1` still uses that name; get SDL with this command instead:
+
+```sh
+git clone -b SDL3-irix --recurse-submodules https://github.com/kulichbulich/SDL
+```
+
 The programs are under the GPL version 3 with additional terms, see `LICENSE.md` in the archive; the source code is the tag `0.1` of this repository. Command & Conquer and Red Alert are trademarks of Electronic Arts Inc.
