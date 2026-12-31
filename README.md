@@ -1,27 +1,38 @@
+# Command & Conquer / Red Alert SDL for SGI IRIX
 
-# Command & Conquer / Red Alert SDL
+**This is a port to SGI IRIX 6.5.** Red Alert and Tiberian Dawn run on a real SGI O2, with sound, movies, saved games and network games against a PC. They are built with forks of SDL3, SDL3_net and SDL3_mixer that were ported to IRIX, and with a current GCC, see [What it is built with](#what-it-is-built-with). The same source runs on Linux.
+
+| Red Alert | Tiberian Dawn |
+| --- | --- |
+| [![Red Alert in a window on the IRIX desktop](doc/images/indy-red-alert.png)](doc/images/indy-red-alert.png) | [![Tiberian Dawn in a window on the IRIX desktop](doc/images/indy-tiberian-dawn.png)](doc/images/indy-tiberian-dawn.png) |
+| SGI Indy emulated by [iris](https://github.com/techomancer/iris), a window of 960x600 | The same machine, a window of 640x400 |
+| [![Red Alert on an SGI O2](doc/images/o2-red-alert.png)](doc/images/o2-red-alert.png) | [![Tiberian Dawn on an SGI O2](doc/images/o2-tiberian-dawn.png)](doc/images/o2-tiberian-dawn.png) |
+| SGI O2, R5000 at 200 MHz, only the contents of the window | The same O2, only the contents of the window |
+
+The pictures were taken on IRIX 6.5.22 during the tests of release 0.1. Red Alert is the version from Steam, Tiberian Dawn the DOS version (`tdsdl-dos`). The graphics of the games belong to Electronic Arts.
 
 This repository is a fork of https://github.com/electronicarts/CnC_Red_Alert, partially merged with https://github.com/electronicarts/CnC_Tiberian_Dawn. It builds more portable, somewhat functional versions of both games.
 
+- **Play on an SGI:** [the programs](https://github.com/kulichbulich/irix-CnC_and_Red_Alert/releases) and [how to install them](#sgi-irix), with the data of the original games, for example from Steam
+- **Build it:** [for IRIX](#building-for-irix) or [for Linux](#linux)
+
 These are modified versions, not made or endorsed by Electronic Arts. Command & Conquer and Red Alert are trademarks of Electronic Arts Inc.; the [licence](LICENSE.md) is the GPL version 3 with additional terms.
 
-## Dependencies
+## What it is built with
 
-All this fork needs to compile is:
+IRIX has no current SDL and no current compiler of its own. These projects fill the gap; each one can be used for other programs too.
 
-- A C++ compiler
-- CMake
-- SDL2, SDL2_mixer and SDL2_net
+| project | version | what it does here |
+| --- | --- | --- |
+| [SGI_Toolchain](https://github.com/kulichbulich/SGI_Toolchain) | [16.2.0-3](https://github.com/kulichbulich/SGI_Toolchain/releases/tag/v16.2.0-3) | GCC 16.2 as a cross compiler: it runs on Linux and makes n32 programs for IRIX 6.5. It has working link time optimisation, which the games use, and C++ exceptions, and it brings the headers and libraries of IRIX with it. |
+| [SDL](https://github.com/kulichbulich/SDL/tree/irix), branch `irix` | 3.5, `dfa2e49` | Window, input and sound output: X11 and OpenGL, windows on 8-bit displays, other screen resolutions for the whole screen, and sound through the IRIX Audio Library. [Its README for IRIX](https://github.com/kulichbulich/SDL/blob/irix/docs/README-irix.md) has the details. |
+| [SDL_net](https://github.com/kulichbulich/SDL_net/tree/irix), branch `irix` | 3.0, `0616014` | UDP for network games. The fork finds the network interfaces of IRIX and copes with a system without IPv6. |
+| [SDL_mixer](https://github.com/kulichbulich/SDL_mixer/tree/irix), branch `irix` | 3.1, `f5926e7` | Mixes the sound effects; music and the sound of the movies are added to its output. The fork brings fixes and cheaper mixing. |
+| [mips-pseudo-simd](https://github.com/kulichbulich/mips-pseudo-simd) | submodule of SDL | Lets SDL handle several colour channels or samples at once in a 64-bit register, because these processors have no SIMD instructions for it. |
 
-On Debian and Ubuntu: `sudo apt install g++ cmake libsdl2-dev libsdl2-mixer-dev libsdl2-net-dev`
+The versions are those of release 0.1. All libraries are linked statically, so `rasdl` and `tdsdl` need nothing but the system libraries of IRIX.
 
-## Compiling (Everywhere)
-
-1. `cmake -Bbuild`
-2. `cmake --build build`
-3. Find some data files and copy the program next to them, or pass their directory with `-CD<directory>`
-4. Run `tdsdl` or `rasdl`. `-SCALE2`, `-SCALE4`, `-SCALE8` or `-SCALE16` makes the window that many times larger, or as large as fits on the display
-5. (optional) Command and/or conquer
+The games do not call SDL themselves. All access to the system goes through a small hardware abstraction layer in [hal/](hal), which has a backend for SDL3 (IRIX), one for SDL2 (the default, used on Linux) and two for tests; see [Structure](#structure).
 
 ## SGI IRIX
 
@@ -39,7 +50,7 @@ gzcat cnc-ra-irix-0.1.tar.gz | tar xf -
 | `tiberiandawn/tdsdl` | Tiberian Dawn, 640x400 | Steam, or the CDs of the Windows 95 version |
 | `tiberiandawn/tdsdl-dos` | Tiberian Dawn, 320x200 | the DOS version, which Steam does not have |
 
-There is nothing else to install. Put the directory where you may write, for example into your home directory: the games keep their settings and saved games next to the program. This README is in the archive too; the documents in `doc/` that it mentions are only in the [repository](https://github.com/kulichbulich/irix-CnC_and_Red_Alert).
+There is nothing else to install. Put the directory where you may write, for example into your home directory: the games keep their settings and saved games next to the program. This README is in the archive too; the pictures and the documents in `doc/` that it mentions are only in the [repository](https://github.com/kulichbulich/irix-CnC_and_Red_Alert).
 
 Keep the two games in separate directories. Their data files have the same names (`CONQUER.MIX`, `SCORES.MIX`, ...) and different contents.
 
@@ -148,49 +159,69 @@ Release 0.1 was tested on these machines:
 | processor | R5000, 200 MHz | R4400 |
 | system | IRIX 6.5.22 | IRIX 6.5.22 |
 | desktop | 1280x1024, 8 bits | 1280x1024, 24 bits |
-| Red Alert with the data from Steam | first Allied mission, saving and loading, the list of the Counterstrike missions; a window with `-SCALE2`, the whole screen and 640x480 | with all files and with the smallest set; first Soviet mission, a Counterstrike mission, saving and loading, skirmish; a window with and without `-SCALE2`, the whole screen |
-| Tiberian Dawn with the data of the DOS version | first GDI mission | first GDI mission |
-| load of the processor with `-SCALE2` | 38 % in Red Alert, 37 % in Tiberian Dawn | not measured, it depends on the PC |
+| Red Alert | version from Steam | version from Steam |
+| Tiberian Dawn | DOS version | DOS version |
 
 A network game of Red Alert between the O2 and a Linux PC, with four computer players, ran for about four minutes and stayed in step. In the emulator the sound was recorded and checked; on the O2 a player listened to Red Alert and found the sound and the picture in order. Nobody listened to Tiberian Dawn there. Other machines, for example with an R10000, were not tried.
 
 ### Building for IRIX
 
-You need the GCC cross toolchain [SGI_Toolchain](https://github.com/kulichbulich/SGI_Toolchain) and the IRIX ports of SDL3, SDL3_net and SDL3_mixer:
+This is done on a Linux PC.
 
-```sh
-git clone -b irix --recurse-submodules https://github.com/kulichbulich/SDL
-git clone -b irix https://github.com/kulichbulich/SDL_net
-git clone -b irix https://github.com/kulichbulich/SDL_mixer
+1. Unpack the toolchain from the [release page of SGI_Toolchain](https://github.com/kulichbulich/SGI_Toolchain/releases). The archive needs glibc 2.38 or newer, for example Ubuntu 24.04 or Debian 13.
 
-export IRIX_GCC_PREFIX=<directory of the toolchain>
-scripts/build-sdl3.sh irix <directory with SDL, SDL_net and SDL_mixer>
-cmake -Bbuild.irix -DCMAKE_TOOLCHAIN_FILE=cmake/toolchains/irix-n32.cmake \
-      -DCMAKE_BUILD_TYPE=Release -DHAL_BACKEND=sdl3 -DCMAKE_PREFIX_PATH=$PWD/build.sdl3-irix
-cmake --build build.irix -j8
-```
+   ```sh
+   mkdir -p ~/opt
+   tar xJf irix-gcc-16.2.0-n32-linux-x86_64.tar.xz -C ~/opt
+   export IRIX_GCC_PREFIX=~/opt/irix-gcc-16.2.0-n32
+   ```
 
-The libraries are linked statically, so `rasdl` and `tdsdl` need nothing but the system libraries of IRIX. `-DLORES=ON` builds for 320x200 and the DOS data of Tiberian Dawn. `scripts/make-release.sh <version>` builds the archive of the release page. [The plan](doc/hal-port-plan.md) has the details of the port.
+2. Get the SDL forks into one directory. SDL needs its submodule:
 
-`-DHAL_BACKEND=sdl3` works on Linux too (`scripts/build-sdl3.sh host` builds the libraries).
+   ```sh
+   mkdir -p ~/sdl-irix && cd ~/sdl-irix
+   git clone -b irix --recurse-submodules https://github.com/kulichbulich/SDL
+   git clone -b irix https://github.com/kulichbulich/SDL_net
+   git clone -b irix https://github.com/kulichbulich/SDL_mixer
+   ```
+
+3. In the directory of this repository, build the three libraries and then the games:
+
+   ```sh
+   scripts/build-sdl3.sh irix ~/sdl-irix
+   cmake -Bbuild.irix -DCMAKE_TOOLCHAIN_FILE=cmake/toolchains/irix-n32.cmake \
+         -DCMAKE_BUILD_TYPE=Release -DHAL_BACKEND=sdl3 -DCMAKE_PREFIX_PATH=$PWD/build.sdl3-irix
+   cmake --build build.irix -j8
+   ```
+
+The programs are `build.irix/RA/rasdl` and `build.irix/TD/tdsdl`. `-DLORES=ON` builds for 320x200 and the DOS data of Tiberian Dawn. `scripts/make-release.sh <version>` builds the archive of the release page. [The plan](doc/hal-port-plan.md) has the details of the port, and [the report on the O2](doc/o2-optimization-report.md) tells what made it fast enough.
+
+## Linux
+
+Needed are a C++ compiler, CMake, SDL2, SDL2_mixer and SDL2_net from the distribution. On Debian and Ubuntu: `sudo apt install g++ cmake libsdl2-dev libsdl2-mixer-dev libsdl2-net-dev`
+
+1. `cmake -Bbuild`
+2. `cmake --build build`
+3. Copy the program next to the data files, or pass their directory with `-CD<directory>`
+4. Run `rasdl` or `tdsdl` (they are in `build/RA` and `build/TD`). `-SCALE2`, `-SCALE4`, `-SCALE8` or `-SCALE16` makes the window that many times larger, or as large as fits on the display
+5. (optional) Command and/or conquer
+
+The SDL3 version works on Linux too: `scripts/build-sdl3.sh host <directory with the SDL forks>` builds the libraries, then use `cmake -Bbuild.sdl3 -DHAL_BACKEND=sdl3 -DCMAKE_PREFIX_PATH=$PWD/build.sdl3-host`.
 
 ## Status
 
-Both games compile on Linux/macOS/Windows and run at least to the menus. I have lightly tested a few campain missions, RA is more stable than TD.
-
-There's some support for network multiplayer in both games (LAN, over UDP). Internet games through Westwood Chat are not supported.
-
-Code only used by later RA missions is possibly still broken, or possibly missing entirely if it's part of something I had to translate from assembly. (I've played through most of the TD GDI campaign while fixing crashes, but only a few scenarios into RA.
+- **IRIX:** see [Tested with](#tested-with).
+- **Linux:** both games run and are used for developing. Tiberian Dawn was tried only with the data of the DOS version.
+- **macOS and Windows:** the code for them comes from the project this one started from. It was not tried here.
+- **Network:** both games play in a local network over UDP. Internet games through Westwood Chat are not supported.
+- **Not played through:** no campaign was played to its end here; the author of the original port got through most of the GDI campaign of Tiberian Dawn. Code that only later missions of Red Alert use may still be broken.
 
 ## Structure
 
-All access to the system goes through a small hardware abstraction layer in `hal/`, with backends for SDL2 (the default), SDL3 (`-DHAL_BACKEND=sdl3`), one without any display for tests (`-DHAL_BACKEND=null`) and one for measuring the display (`-DHAL_BACKEND=bench`). See [the plan](doc/hal-port-plan.md) and [where the time goes](doc/profiling.md). Unit tests: `ctest --test-dir build`.
+`RA/` and `TD/` are the two games, `SDLLIB/` replaces the original graphics and sound library, and `hal/` is the hardware abstraction layer. Its backends are SDL2 (the default), SDL3 (`-DHAL_BACKEND=sdl3`), one without any display for tests (`-DHAL_BACKEND=null`) and one for measuring the display (`-DHAL_BACKEND=bench`). See [the plan](doc/hal-port-plan.md) and [where the time goes](doc/profiling.md). Unit tests: `ctest --test-dir build`.
 
-## "Pico" build
+## Origin
 
-The possibly more interesting thing in this repo is the port to various RP2350-based boards in the `tiny-rebase` branch.
+The SDL2 port that this one started from is the work of [Daft-Freak](https://github.com/Daft-Freak/CnC_and_Red_Alert). That repository also has a port to boards with the RP2350, in the branch `tiny-rebase`.
 
-## Original README
-
-[Over here](README-EA.md)
-
+The original README of Electronic Arts is [over here](README-EA.md).

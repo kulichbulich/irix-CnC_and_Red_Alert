@@ -38,9 +38,8 @@ The [README](https://github.com/kulichbulich/irix-CnC_and_Red_Alert/blob/0.1/REA
 | processor | R5000, 200 MHz | R4400 |
 | system | IRIX 6.5.22 | IRIX 6.5.22 |
 | desktop | 1280x1024, 8 bits | 1280x1024, 24 bits |
-| Red Alert with the data from Steam | first Allied mission, saving and loading, the list of the Counterstrike missions; a window with `-SCALE2`, the whole screen and 640x480 | with all files and with the smallest set; first Soviet mission, a Counterstrike mission, saving and loading, skirmish; a window with and without `-SCALE2`, the whole screen |
-| Tiberian Dawn with the data of the DOS version | first GDI mission | first GDI mission |
-| load of the processor with `-SCALE2` | 38 % in Red Alert, 37 % in Tiberian Dawn | not measured, it depends on the PC |
+| Red Alert | version from Steam | version from Steam |
+| Tiberian Dawn | DOS version | DOS version |
 
 A network game of Red Alert between the O2 and a Linux PC, with four computer players, ran for about four minutes and stayed in step. In the emulator the sound was recorded and checked; on the O2 a player listened to Red Alert and found the sound and the picture in order. Nobody listened to Tiberian Dawn there. Other machines, for example with an R10000, were not tried.
 
