@@ -220,7 +220,8 @@ void ThemeClass::AI(void)
  * INPUT:   theme -- The origin (last) index. The new value is related to this for all but     *
  *                   the shuffling method of play.                                             *
  *                                                                                             *
- * OUTPUT:  Returns with the song number for the next song to play.                            *
+ * OUTPUT:  Returns with the song number for the next song to play, or THEME_NONE if there is  *
+ *          none.                                                                              *
  *                                                                                             *
  * WARNINGS:   none                                                                            *
  *                                                                                             *
@@ -230,6 +231,16 @@ void ThemeClass::AI(void)
  *=============================================================================================*/
 ThemeType ThemeClass::Next_Song(ThemeType theme)
 {
+	/*
+	**	Without SCORES.MIX there is no song to choose from, and the searches below
+	**	would never end.
+	*/
+	int songs = 0;
+	for (ThemeType index = THEME_FIRST; index < THEME_COUNT; index++) {
+		if (Is_Allowed(index)) songs++;
+	}
+	if (songs == 0) return(THEME_NONE);
+
 	if (theme == THEME_NONE) {
 		theme = Next_Song(THEME_PICK_ANOTHER);
 	} else {
@@ -238,12 +249,12 @@ ThemeType ThemeClass::Next_Song(ThemeType theme)
 
 				/*
 				**	Shuffle the theme, but never pick the same theme that was just
-				**	playing.
+				**	playing, unless it is the only one.
 				*/
 				ThemeType newtheme;
 				do {
 					newtheme = Sim_Random_Pick(THEME_FIRST, THEME_LAST);
-				} while(newtheme == theme || !Is_Allowed(newtheme));
+				} while((newtheme == theme && songs > 1) || !Is_Allowed(newtheme));
 				theme = newtheme;
 
 			} else {
