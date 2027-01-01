@@ -10,6 +10,12 @@ An unofficial port to SGI IRIX 6.5 of the source code that Electronic Arts publi
 - **"Bonus Missions" of Tiberian Dawn** no longer crashes: the button appears only if the data has these missions.
 - A script, [`td-disc-data.py`](https://github.com/kulichbulich/irix-CnC_and_Red_Alert/blob/0.2/scripts/td-disc-data.py), collects the data of Tiberian Dawn from the discs.
 
+Changed on 2027-01-01, in a new `cnc-ra-irix-0.2.tar.gz`:
+
+- **Tiberian Dawn no longer hangs without `SCORES.MIX`.** The screen stayed black at the start of a mission if this file with the music was missing.
+- **Tiberian Dawn reads `CONQUER.INI` with Unix line ends too.** Lines that were added with `vi` on IRIX had no effect.
+- A newer SDL. The speed on an O2 is the same.
+
 In a network game all players need the same version.
 
 ### Installing
@@ -50,17 +56,19 @@ The [README](https://github.com/kulichbulich/irix-CnC_and_Red_Alert/blob/0.2/REA
 | Red Alert | freeware discs, version from Steam | freeware discs |
 | Tiberian Dawn | freeware discs of the Windows 95 version, DOS version | the same |
 
+The programs of 2027-01-01 were tested on the O2 only: both games, Tiberian Dawn also without `SCORES.MIX` and with the data of the DOS version.
+
 On the O2 a player listened to both games: the sound of Red Alert and the speech of Tiberian Dawn, which had been broken, were in order. Recordings of the output of the O2 show no gaps in music or speech any more. Network games were tried with release 0.1, between the O2 and a Linux PC; the code for them has not changed since. Tiberian Dawn from Steam and other machines, for example with an R10000, were not tried.
 
 ### Checksum
 
 | file | SHA-256 |
 | --- | --- |
-| `cnc-ra-irix-0.2.tar.gz` | `1888adc18b4e7fa721772a4a7b8ff99dd87f5bddb187d048b5e6c2be80f8e97a` |
+| `cnc-ra-irix-0.2.tar.gz` | `f47c438b12f0bd0b646a1ba289fd4a6295e40eba115fbc247e8f7a46de4a2ac7` |
 
 ### Rebuilding this release
 
-GCC 16.2.0 from [SGI_Toolchain](https://github.com/kulichbulich/SGI_Toolchain) (16.2.0-3); SDL at `dfa2e49` of the branch `SDL3-irix`, SDL_net at `0616014` and SDL_mixer at `f5926e7` of the branches `irix` in kulichbulich's forks:
+GCC 16.2.0 from [SGI_Toolchain](https://github.com/kulichbulich/SGI_Toolchain) (16.2.0-3); SDL at `040a4fe` of the branch `SDL3-irix`, SDL_net at `0616014` and SDL_mixer at `f5926e7` of the branches `irix` in kulichbulich's forks:
 
 ```sh
 git clone --branch 0.2 https://github.com/kulichbulich/irix-CnC_and_Red_Alert.git

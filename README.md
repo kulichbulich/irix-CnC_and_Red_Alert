@@ -30,7 +30,7 @@ IRIX has no current SDL and no current compiler of its own. These projects fill 
 | [SDL_mixer](https://github.com/kulichbulich/SDL_mixer/tree/irix), branch `irix` | 3.1, `f5926e7` | Mixes the sound effects; music and the sound of the movies are added to its output. The fork brings fixes and cheaper mixing. |
 | [mips-pseudo-simd](https://github.com/kulichbulich/mips-pseudo-simd) | submodule of SDL | Lets SDL handle several colour channels or samples at once in a 64-bit register, because these processors have no SIMD instructions for it. |
 
-These are the versions for the current source. Release 0.2 was built with SDL `dfa2e49` and the same versions of the others. All libraries are linked statically, so `rasdl` and `tdsdl` need nothing but the system libraries of IRIX.
+The versions are those of release 0.2. All libraries are linked statically, so `rasdl` and `tdsdl` need nothing but the system libraries of IRIX.
 
 The games do not call SDL themselves. All access to the system goes through a small hardware abstraction layer in [hal/](hal), which has a backend for SDL3 (IRIX), one for SDL2 (the default, used on Linux) and two for tests; see [Structure](#structure).
 
