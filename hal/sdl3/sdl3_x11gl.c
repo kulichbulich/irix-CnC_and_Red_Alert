@@ -121,7 +121,8 @@ void x11gl_choose_visual(void)
 		Api.XFree(visuals);
 	}
 	Api.XCloseDisplay(display);
-	if (best && best != usual) {
+	/* Also if it is the one of the desktop: SDL prefers 24 bits even on a desktop with 8. */
+	if (best) {
 		SDL_snprintf(text, sizeof(text), "0x%lx", (unsigned long)best);
 		SDL_SetHint(SDL_HINT_VIDEO_X11_VISUALID, text);
 	}

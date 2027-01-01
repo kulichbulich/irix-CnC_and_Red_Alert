@@ -265,7 +265,7 @@ Two things to know about the emulator: X programs cannot connect before a user h
 
 Release 0.1 for IRIX: `scripts/make-release.sh` builds an archive with both games, [release-0.1.md](release-0.1.md) is the text of the release page, and the README explains how to get the data from Steam. Each game has a directory of its own there, because their data files have the same names and Red Alert unpacks a `SCORES.MIX` next to the program.
 
-The tests of the release found one more fault: SDL's message window ("The game data was not found") stopped the program with an X error on IRIX, because it uses the double buffer extension with a visual that does not have it. `scripts/build-sdl3.sh` builds SDL without this extension. Its button could not be pressed either, because the window of the game kept the mouse; `hal_show_error()` releases it now.
+The tests of the release found one more fault: SDL's message window ("The game data was not found") stopped the program with an X error on IRIX, because it uses the double buffer extension with a visual that does not have it. The releases 0.1 and 0.2 have an SDL built without this extension; SDL `040a4fe` and later use it only where it exists, so `scripts/build-sdl3.sh` leaves it on. The button of the message could not be pressed either, because the window of the game kept the mouse; `hal_show_error()` releases it now.
 
 Open: an IRIX package (the `.tardist` tool of `opentyrian-sgi`), CI artefacts.
 

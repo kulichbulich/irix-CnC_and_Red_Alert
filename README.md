@@ -25,12 +25,12 @@ IRIX has no current SDL and no current compiler of its own. These projects fill 
 | project | version | what it does here |
 | --- | --- | --- |
 | [SGI_Toolchain](https://github.com/kulichbulich/SGI_Toolchain) | [16.2.0-3](https://github.com/kulichbulich/SGI_Toolchain/releases/tag/v16.2.0-3) | GCC 16.2 as a cross compiler: it runs on Linux and makes n32 programs for IRIX 6.5. It has working link time optimisation, which the games use, and C++ exceptions, and it brings the headers and libraries of IRIX with it. |
-| [SDL](https://github.com/kulichbulich/SDL/tree/SDL3-irix), branch `SDL3-irix` | 3.5, `dfa2e49` | Window, input and sound output: X11 and OpenGL, windows on 8-bit displays, other screen resolutions for the whole screen, and sound through the IRIX Audio Library. [Its README for IRIX](https://github.com/kulichbulich/SDL/blob/SDL3-irix/docs/README-irix.md) has the details. |
+| [SDL](https://github.com/kulichbulich/SDL/tree/SDL3-irix), branch `SDL3-irix` | 3.5, `040a4fe` | Window, input and sound output: X11 and OpenGL, windows on 8-bit displays, other screen resolutions for the whole screen, and sound through the IRIX Audio Library. [Its README for IRIX](https://github.com/kulichbulich/SDL/blob/SDL3-irix/docs/README-irix.md) has the details. |
 | [SDL_net](https://github.com/kulichbulich/SDL_net/tree/irix), branch `irix` | 3.0, `0616014` | UDP for network games. The fork finds the network interfaces of IRIX and copes with a system without IPv6. |
 | [SDL_mixer](https://github.com/kulichbulich/SDL_mixer/tree/irix), branch `irix` | 3.1, `f5926e7` | Mixes the sound effects; music and the sound of the movies are added to its output. The fork brings fixes and cheaper mixing. |
 | [mips-pseudo-simd](https://github.com/kulichbulich/mips-pseudo-simd) | submodule of SDL | Lets SDL handle several colour channels or samples at once in a 64-bit register, because these processors have no SIMD instructions for it. |
 
-The versions are those of release 0.2. All libraries are linked statically, so `rasdl` and `tdsdl` need nothing but the system libraries of IRIX.
+These are the versions for the current source. Release 0.2 was built with SDL `dfa2e49` and the same versions of the others. All libraries are linked statically, so `rasdl` and `tdsdl` need nothing but the system libraries of IRIX.
 
 The games do not call SDL themselves. All access to the system goes through a small hardware abstraction layer in [hal/](hal), which has a backend for SDL3 (IRIX), one for SDL2 (the default, used on Linux) and two for tests; see [Structure](#structure).
 
