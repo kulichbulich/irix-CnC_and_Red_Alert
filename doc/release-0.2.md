@@ -58,7 +58,9 @@ The [README](https://github.com/kulichbulich/irix-CnC_and_Red_Alert/blob/0.2/REA
 
 The programs of 2027-01-01 were tested on the O2 only: both games, Tiberian Dawn also without `SCORES.MIX` and with the data of the DOS version.
 
-On the O2 a player listened to both games: the sound of Red Alert and the speech of Tiberian Dawn, which had been broken, were in order. Recordings of the output of the O2 show no gaps in music or speech any more. Network games were tried with release 0.1, between the O2 and a Linux PC; the code for them has not changed since. Tiberian Dawn from Steam and other machines, for example with an R10000, were not tried.
+On the O2 a player listened to both games: the sound of Red Alert and the speech of Tiberian Dawn, which had been broken, were in order. Recordings of the output of the O2 show no gaps in music or speech any more. Network games were tried with release 0.1, between the O2 and a Linux PC; the code for them has not changed since. Tiberian Dawn from Steam and other machines were not tried.
+
+The first archive of this release also ran on an O2 with an R10000 (195 MHz, IRIX 6.5.22, 1024x768, 8 bits): both games with the data of the freeware discs, and network games with a Linux PC, which stayed in step. This machine has no working sound hardware, so the sound was not tested there.
 
 ### Checksum
 

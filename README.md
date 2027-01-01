@@ -140,6 +140,23 @@ The data may also stay somewhere else, for example on an NFS server or a CD: giv
 ./rasdl -CD/usr/people/me/steam-ra
 ```
 
+#### As one archive
+
+One file is easier to copy than many. On the PC, collect the files of a game in a directory of their own, for example `redalert-freeware` or `tiberiandawn-win95`, and pack it. Put only the data into it, not the program; then the archive also fits the next release.
+
+```sh
+tar --format=ustar -czf redalert-freeware.tar.gz redalert-freeware
+```
+
+On IRIX, unpack it next to the directory `cnc-ra-irix-0.2` and copy the program to the data. An O2 needs 10 to 15 minutes to unpack 1 GB.
+
+```sh
+gzcat redalert-freeware.tar.gz | tar xf -
+cp cnc-ra-irix-0.2/redalert/rasdl redalert-freeware
+```
+
+For Tiberian Dawn it is `cp cnc-ra-irix-0.2/tiberiandawn/tdsdl tiberiandawn-win95`. Start the game in the directory with the data. For a newer release, copy only the program again.
+
 ### 4. Play
 
 Log in on the screen of the SGI and start the game from a shell window:
@@ -173,6 +190,8 @@ If something does not work:
 | "The game data was not found", "... was not found or is damaged" | the named file is missing next to the program, or the copy is broken: compare `sum -r` |
 | the list of the Counterstrike or Aftermath missions is empty | copy `MAIN3.MIX` or `MAIN4.MIX` |
 | `tdsdl` does not find its data, although it is there | it is the data of the DOS version: use `tdsdl-dos` |
+| Tiberian Dawn shows a black screen at the start of a mission and does not go on | `SCORES.MIX` is missing, and the program is older than 2027-01-01: take the current archive of release 0.2, or copy `SCORES.MIX` |
+| Tiberian Dawn ignores lines that were added to `CONQUER.INI` | programs older than 2027-01-01 need the line ends of DOS (CR LF), which `vi` does not write: take the current archive of release 0.2 |
 | the sound stops | the games are silent while another window is active: click into the window of the game |
 | wrong lines in an enlarged window in the iris emulator | start with `HAL_VIDEO=gl` |
 
@@ -182,15 +201,17 @@ Network games work between IRIX and a Linux PC and between an O2 and the iris em
 
 Release 0.2 was tested on these machines:
 
-| | SGI O2, real hardware | SGI Indy, emulated by [iris](https://github.com/techomancer/iris) |
-| --- | --- | --- |
-| processor | R5000, 200 MHz | R4400 |
-| system | IRIX 6.5.22 | IRIX 6.5.22 |
-| desktop | 1280x1024, 8 bits | 1280x1024, 24 bits |
-| Red Alert | freeware discs, version from Steam | freeware discs |
-| Tiberian Dawn | freeware discs of the Windows 95 version, DOS version | the same |
+| | SGI O2, real hardware | SGI O2, real hardware | SGI Indy, emulated by [iris](https://github.com/techomancer/iris) |
+| --- | --- | --- | --- |
+| processor | R5000, 200 MHz | R10000, 195 MHz | R4400 |
+| system | IRIX 6.5.22 | IRIX 6.5.22 | IRIX 6.5.22 |
+| desktop | 1280x1024, 8 bits | 1024x768, 8 bits | 1280x1024, 24 bits |
+| Red Alert | freeware discs, version from Steam | freeware discs | freeware discs |
+| Tiberian Dawn | freeware discs of the Windows 95 version, DOS version | freeware discs of the Windows 95 version | freeware discs of the Windows 95 version, DOS version |
 
-On the O2 a player listened to both games: the sound of Red Alert and the speech of Tiberian Dawn, which had been broken, were in order. Recordings of the output of the O2 show no gaps in music or speech any more. Network games were tried with release 0.1, between the O2 and a Linux PC; the code for them has not changed since. Tiberian Dawn from Steam and other machines, for example with an R10000, were not tried.
+The archive of release 0.2 was replaced on 2027-01-01, with fixes for Tiberian Dawn. These programs were tested on the O2 with the R5000, Tiberian Dawn also on a desktop with 24 bits; the other two machines ran the first archive.
+
+On the O2 with the R5000 a player listened to both games: the sound of Red Alert and the speech of Tiberian Dawn, which had been broken, were in order. Recordings of the output show no gaps in music or speech any more. The other O2 has no working sound hardware, so the games were silent there. Network games of both titles between that O2 and a Linux PC stayed in step. Tiberian Dawn from Steam and other machines were not tried.
 
 ### Building for IRIX
 
